@@ -7732,6 +7732,24 @@ async function renderTaiwanMap() {
     }
     if (!moved) break;
   }
+  // 退回上岸：原本在陸地、卻被防重疊推進海裡的圖釘（如亨叡，座標在海岸線邊緣），沿原位方向退回到剛好上陸，避免案場「出海」
+  (() => {
+    const svgEl = document.getElementById('taiwan-map');
+    if (!svgEl || !svgEl.createSVGPoint) return;
+    const landPaths = [...svgEl.querySelectorAll('path.cn')];
+    if (!landPaths.length) return;
+    const sp = svgEl.createSVGPoint();
+    const onLand = (x, y) => { sp.x = x; sp.y = y; return landPaths.some(p => p.isPointInFill(sp)); };
+    sitePts.forEach(p => {
+      const [rx, ry] = projection([p.s.lng, p.s.lat]);   // 原始投影（未推開）
+      if (!onLand(rx, ry)) return;      // 原本座標就在海上 → 不處理（資料問題，非推開造成）
+      if (onLand(p.x, p.y)) return;     // 推開後仍在陸地 → OK
+      for (let t = 0.1; t <= 1.0001; t += 0.1) {   // 沿「目前→原位」逐步退回，退到上陸即止（盡量保留防重疊的分離）
+        const nx = p.x + (rx - p.x) * t, ny = p.y + (ry - p.y) * t;
+        if (onLand(nx, ny)) { p.x = nx; p.y = ny; break; }
+      }
+    });
+  })();
   sitePts.forEach(({ s, x, y }) => {
     const pin = document.createElement('div');
     pin.className = 'map-pin';
@@ -7802,8 +7820,13 @@ async function renderTaiwanMap() {
   // 法蘭摩沙靠海、宜用短線，優先放置以搶到短距離（否則會被同區內陸案場擠到最遠）
   const _byLocArr = Object.values(byLoc).sort((a, b) =>
     (/法蘭摩沙/.test(b.loc.label || '') ? 1 : 0) - (/法蘭摩沙/.test(a.loc.label || '') ? 1 : 0));
+  // 案場 id → 防重疊推開後的圖釘座標（主任白線/頭貼要對齊圖釘實際位置，否則放大後線會偏離圖釘）
+  const sitePtById = {};
+  sitePts.forEach(p => { if (p.s && p.s.id != null) sitePtById[p.s.id] = p; });
   _byLocArr.forEach(({ loc, list }) => {
-    const [sx, sy] = projection([loc.lng, loc.lat]);
+    // 案場：用推開後的圖釘座標對齊；辦公室無圖釘 → 用原投影座標
+    const sp = (loc.siteId != null) ? sitePtById[loc.siteId] : null;
+    const [sx, sy] = sp ? [sp.x, sp.y] : projection([loc.lng, loc.lat]);
     // 辦公室沒有案場圖釘，補一個小點當白線目標
     if (loc.office) {
       const dot = document.createElement('div');
@@ -7890,7 +7913,9 @@ async function renderTaiwanMap() {
     line.className = 'sv-line';
     line.style.left = (sx / W * 100) + '%';
     line.style.top = (sy / H * 100) + '%';
-    line.style.height = chosen.depth + 'px';
+    // 線長／線寬隨縮放反向補償（--mapk＝縮放倍率，全台時為 1）：放大時線不會被一起拉長變爆
+    line.style.height = `calc(${chosen.depth}px / var(--mapk, 1))`;
+    line.style.width = 'calc(2px / var(--mapk, 1))';
     line.style.transform = `translateX(-50%) rotate(${Math.atan2(-chosen.ancX, chosen.ancY)}rad)`;
     wrap.insertBefore(line, popup);
 
@@ -7900,8 +7925,9 @@ async function renderTaiwanMap() {
       m.className = 'sv-mark';
       m.style.left = (sx / W * 100) + '%';
       m.style.top = (sy / H * 100) + '%';
-      m.style.marginLeft = chosen.arr[i].mlx + 'px';
-      m.style.marginTop = chosen.arr[i].mly + 'px';
+      // 離圖釘的偏移量隨縮放反向補償：放大時頭貼維持在它圖釘旁、不會被平移到畫面外
+      m.style.marginLeft = `calc(${chosen.arr[i].mlx}px / var(--mapk, 1))`;
+      m.style.marginTop = `calc(${chosen.arr[i].mly}px / var(--mapk, 1))`;
       if (sv.avatar) m.style.backgroundImage = `url(${sv.avatar})`;
       else { m.style.background = sv.color || '#3b82f6'; m.textContent = (sv.name || '').slice(0, 1); }
       m.innerHTML += `<div class="sv-name">${sv.name}　@${loc.label}</div>`;
