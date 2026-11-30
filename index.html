@@ -2665,16 +2665,115 @@ function updateNavBadge() {
 
 // ===================== PAGE NAV =====================
 // ===================== 施工日誌繳交狀況 =====================
-let dailyLogRows = [];
+// ── 資料來源開關 ─────────────────────────────────────────────
+//   'ez'     ＝ 傳統：ezTeamWork 爬蟲上傳的 daily_log_status（marks ○/x 快照）。
+//   'online' ＝ 線上：直接用戰情室內「線上施工日誌(site_daily_log)」＋
+//              「線上工具箱會議紀錄(site_toolbox_meeting)」有沒有填來算 ○/x。
+//   ⚠️ ezTeamWork 正式停用後，把下面這行改成 'online' 即完成切換（可隨時改回 'ez' 對照）。
+//   切換後行為：當天有線上紀錄＝○、該派工卻沒填＝x、沒派工＝-，其餘邏輯（逾期/缺繳/手動改格/紅底）完全沿用。
+let DAILY_SRC = 'ez';
+let dailyLogRows = [];         // 繳交狀況實際使用的列（依 DAILY_SRC 決定來源）
+let dailyLogRaw = [];          // daily_log_status 原始列（永遠載入，線上模式用來繼承 id/overrides/late）
 let dailyLogYm = null;
 let dailyLogDirty = new Set(); // 尚未儲存的手動變更格子（key = "列id|日"）
 let dailyMissDetail = {};      // 案場名稱 → { 表單: [缺繳日] }（供點數字看日期）
 let dailyOverdueDetail = {};   // 案場名稱 → { 表單: [逾期未繳日] }（過了 3 日曆天仍未交）
+let _dailyBusy = false;        // 繳交狀況自動刷新進行中旗標
+let _lastDailyLogSig = '';     // 繳交狀況資料簽章（有變才重繪，避免閃爍）
+// 繳交狀況資料簽章：列 id＋marks＋overrides＋locked 串起來，內容有變才不同
+function _dailyLogSig() {
+  try { return (dailyLogRows || []).map(r => r.id + ':' + JSON.stringify(r.marks || {}) + ':' + JSON.stringify(r.overrides || {}) + ':' + (r.locked ? 1 : 0)).join('|'); }
+  catch (e) { return String(Math.random()); }
+}
+// 停在「繳交狀況」子分頁時，每隔數秒重抓一次：有人填了線上施工日誌/工具箱就自動更新（ez 模式則反映爬蟲上傳）
+async function _dailyLogAutoTick() {
+  if (!sb || _dailyBusy || _autoRefreshBlocked()) return;          // 打字／彈窗／分頁沒在看 → 先不動
+  const pg = document.getElementById('page-dailylog');
+  if (!pg || !pg.classList.contains('active')) return;             // 不在施工日誌分頁
+  const cont = document.getElementById('dailylog-container');
+  if (!cont || cont.hidden) return;                                // 不在「繳交狀況」子分頁
+  if (dailyLogDirty.size) return;                                  // 有未儲存的手動改格 → 先不刷新以免蓋掉
+  _dailyBusy = true;
+  try {
+    await loadDailyLog();                                          // 重抓（ez：daily_log_status；online：另含線上表）
+    const sig = _dailyLogSig();
+    if (sig !== _lastDailyLogSig) { _lastDailyLogSig = sig; drawDailyLog(); }  // 有變才重繪（同月重繪會保留捲動位置）
+  } catch (e) { /* 靜默，下一輪再試 */ } finally { _dailyBusy = false; }
+}
 async function loadDailyLog() {
   if (!sb) return;
   const { data, error } = await sb.from('daily_log_status').select('*').order('project');
-  dailyLogRows = (!error && data) ? data : [];
+  dailyLogRaw = (!error && data) ? data : [];
   if (error) console.warn('daily_log_status 讀取失敗（資料表可能尚未建立）', error.message);
+  if (DAILY_SRC === 'online') {
+    await loadOnlineDaily();
+    dailyLogRows = buildOnlineDailyRows();
+  } else {
+    dailyLogRows = dailyLogRaw;
+  }
+}
+// 線上模式：載入線上施工日誌與線上工具箱紀錄（供繳交狀況計算 ○/x）
+async function loadOnlineDaily() {
+  if (!sb) return;
+  try { const { data } = await sb.from('site_daily_log').select('id,site_id,log_date'); if (data) dlLogs = data; } catch (e) { console.warn('site_daily_log 讀取失敗', e); }
+  try { const { data } = await sb.from('site_toolbox_meeting').select('id,site_id,meet_date'); if (data) tbLogs = data; } catch (e) { console.warn('site_toolbox_meeting 讀取失敗', e); }
+}
+// 某案場某月有線上紀錄的日子集合（1..31）
+function _onlineRecDays(records, siteId, dateField, ym) {
+  const set = new Set();
+  (records || []).forEach(rec => {
+    if (rec.site_id !== siteId) return;
+    const dt = String(rec[dateField] || '');
+    if (dt.slice(0, 7) !== ym) return;
+    const d = Number(dt.slice(8, 10));
+    if (d) set.add(d);
+  });
+  return set;
+}
+// 線上模式：由 site_daily_log／site_toolbox_meeting 組出與 daily_log_status 同結構的列
+// 每列盡量繼承既有 daily_log_status 的 id/overrides/late（讓手動改格、紅底、逾期記錄照常運作）
+function buildOnlineDailyRows() {
+  const _sites = (typeof sites !== 'undefined' ? sites : []);
+  const _supLogs = (typeof supLogs !== 'undefined' ? supLogs : []);
+  const todayStr = (typeof localDate === 'function') ? localDate(new Date()) : new Date().toISOString().slice(0, 10);
+  const yms = [...new Set(_supLogs.map(r => (r.log_date || '').slice(0, 7)).filter(Boolean))];
+  const FORMS = [
+    { form: '施工日誌', recs: (typeof dlLogs !== 'undefined' ? dlLogs : []), dateField: 'log_date' },
+    { form: '工具箱會議記錄', recs: (typeof tbLogs !== 'undefined' ? tbLogs : []), dateField: 'meet_date' },
+  ];
+  // 找既有 daily_log_status 列以繼承 id/overrides/late（沿用別名比對，與繳交狀況一致）
+  const aliasOf = s => (MANPOWER_SITE_ALIASES[s.label] || []);
+  const rawFind = (ym, form, s) => dailyLogRaw.find(r => r.ym === ym && r.form === form && (
+    (s.label && String(r.project || '').includes(s.label)) ||
+    (s.name && String(r.project || '').includes(s.name)) ||
+    aliasOf(s).some(a => String(r.project || '').includes(a))));
+  const out = [];
+  yms.forEach(ym => {
+    const [y, m] = ym.split('-').map(Number);
+    const days = new Date(y, m, 0).getDate();
+    const dispIds = new Set(_supLogs.filter(r => (r.log_date || '').slice(0, 7) === ym).map(r => r.site_id));
+    _sites.filter(s => dispIds.has(s.id)).forEach(s => {
+      FORMS.forEach(({ form, recs, dateField }) => {
+        const have = _onlineRecDays(recs, s.id, dateField, ym);
+        const marks = {};
+        for (let d = 1; d <= days; d++) {
+          const ds = `${ym}-${String(d).padStart(2, '0')}`;
+          if (ds >= todayStr) continue;        // 今天(含)以後那天還沒過完，不算
+          marks[String(d)] = have.has(d) ? '○' : 'x';   // x 在無派工日會被 autoMark 自動轉成「-」
+        }
+        const raw = rawFind(ym, form, s);
+        out.push({
+          id: raw ? raw.id : ('online|' + ym + '|' + form + '|' + s.id),
+          project: s.name, form, ym, marks,
+          overrides: raw ? (raw.overrides || {}) : {},
+          late: raw ? raw.late : undefined,
+          locked: raw ? !!raw.locked : false,
+          _online: true,
+        });
+      });
+    });
+  });
+  return out;
 }
 
 // ---- 施工日誌「工別／本日人數」累計統計（manpower_stats，由 upload.py 上傳） ----
@@ -5583,7 +5682,10 @@ function drawDailyLog() {
   let html = `<div class="section-title no-line" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">施工日誌＆工具箱會議紀錄 繳交狀況 <span style="flex:1;height:0;border-top:1px solid var(--border)"></span>${saveBtn}${monthSel}</div>`;
   const rows = dailyLogRows.filter(r => r.ym === dailyLogYm);
   if (!rows.length) {
-    html += '<div class="card" style="padding:20px;color:var(--muted)">尚無資料。請在本機執行「執行.bat」，跑完會自動上傳到這裡。</div>';
+    const emptyMsg = DAILY_SRC === 'online'
+      ? '本月尚無資料。請於「✍️ 施工日誌」「🧰 工具箱會議紀錄」分頁填寫，填寫後這裡會自動統計。'
+      : '尚無資料。請在本機執行「執行.bat」，跑完會自動上傳到這裡。';
+    html += `<div class="card" style="padding:20px;color:var(--muted)">${emptyMsg}</div>`;
     cont.innerHTML = html;
     return;
   }
@@ -5706,7 +5808,7 @@ function drawDailyLog() {
         const bg = overdue ? 'background:#fee2e2;' : (off ? 'background:#f1f5f9;' : '');
         const cd = can('dailylog.edit');
         const tip = overdue ? (v === '○' ? '此日曾逾期（已補交）— ' : '逾期未繳（超過3天）— ') : '';
-        return `<td data-id="${r.id}" data-d="${d}" data-auto="${autoMark(r, d)}" data-off="${off ? 1 : ''}" data-late="${wasLate(r, d) ? 1 : ''}"${cd ? ` onclick="appCycleDailyMark(${r.id},${d})" title="${tip}點擊切換：○ / x / - / 自動"` : (tip ? ` title="${tip.replace(/ — $/, '')}"` : '')} style="${bg}${color}text-align:center${cd ? ';cursor:pointer' : ''}">${v}</td>`;
+        return `<td data-id="${appEsc(String(r.id))}" data-d="${d}" data-auto="${autoMark(r, d)}" data-off="${off ? 1 : ''}" data-late="${wasLate(r, d) ? 1 : ''}"${cd ? ` onclick="appCycleDailyMark('${String(r.id).replace(/'/g, "\\'")}',${d})" title="${tip}點擊切換：○ / x / - / 自動"` : (tip ? ` title="${tip.replace(/ — $/, '')}"` : '')} style="${bg}${color}text-align:center${cd ? ';cursor:pointer' : ''}">${v}</td>`;
       }).join('');
       const ms = matchSite(r.project);
       const nameTd = ms
@@ -5729,7 +5831,12 @@ function drawDailyLog() {
       if (changed) {
         const arr = [...set].sort((a, b) => a - b);
         r.late = arr;
-        try { sb.from('daily_log_status').update({ late: arr }).eq('id', r.id).then(() => {}, () => {}); } catch (e) {}
+        if (String(r.id).startsWith('online|')) {
+          // 線上模式且該案場尚無 daily_log_status 列：用 (ym,form,project) upsert 建列保存 late
+          try { sb.from('daily_log_status').upsert({ ym: r.ym, form: r.form, project: r.project, late: arr }, { onConflict: 'ym,form,project' }).then(() => {}, () => {}); } catch (e) {}
+        } else {
+          try { sb.from('daily_log_status').update({ late: arr }).eq('id', r.id).then(() => {}, () => {}); } catch (e) {}
+        }
       }
     }));
   }
@@ -5749,6 +5856,7 @@ function drawDailyLog() {
       sc.scrollLeft = cell ? Math.max(0, cell.offsetLeft - frozenW) : 0;
     } else { sc.scrollLeft = 0; }
   });
+  try { _lastDailyLogSig = _dailyLogSig(); } catch (e) {}   // 記下目前資料簽章，供自動刷新判斷是否有變
 }
 // 點缺繳數字 → 顯示是哪幾天缺交
 function appShowMissDays(name, form) {
@@ -5804,7 +5912,7 @@ function appShowOverdueDays(name, form) {
 // 點擊儲存格手動切換：自動 → ○ → x → -（再回自動）。只在本地暫存，按「儲存」才寫入
 function appCycleDailyMark(id, day) {
   if (!can('dailylog.edit')) { alert('無此權限。'); return; }
-  const r = dailyLogRows.find(x => x.id === id);
+  const r = dailyLogRows.find(x => String(x.id) === String(id));
   if (!r) return;
   const ov = Object.assign({}, r.overrides || {});
   const cur = ov[String(day)] || '';
@@ -5843,11 +5951,17 @@ function _updateDailyCell(id, day, overrideVal) {
 // 儲存手動變更：寫入 overrides 並鎖定該列（locked），自動刷新不再覆蓋
 async function appSaveDailyOverrides() {
   if (!sb) { alert('未連線資料庫'); return; }
-  const ids = [...new Set([...dailyLogDirty].map(k => Number(k.split('|')[0])))]; // 變更格子 → 去重的列 id
+  // 變更格子 → 去重的列 id（線上合成 id 含「online|」要保留字串，不能 Number()）
+  const ids = [...new Set([...dailyLogDirty].map(k => k.split('|').slice(0, -1).join('|')))];
   for (const id of ids) {
-    const r = dailyLogRows.find(x => x.id === id);
+    const r = dailyLogRows.find(x => String(x.id) === String(id));
     if (!r) continue;
-    const { error } = await sb.from('daily_log_status').update({ overrides: r.overrides || {}, locked: true }).eq('id', id);
+    let error;
+    if (String(r.id).startsWith('online|')) {
+      ({ error } = await sb.from('daily_log_status').upsert({ ym: r.ym, form: r.form, project: r.project, overrides: r.overrides || {}, locked: true }, { onConflict: 'ym,form,project' }));
+    } else {
+      ({ error } = await sb.from('daily_log_status').update({ overrides: r.overrides || {}, locked: true }).eq('id', r.id));
+    }
     if (error) { alert('儲存失敗（overrides／locked 欄位可能尚未建立）：' + error.message); return; }
     r.locked = true;
   }
@@ -11268,11 +11382,13 @@ async function autoRefreshKick() {
   // 回到前景就立刻同步一次（切回分頁／視窗重新取得焦點／bfcache 還原／電腦睡醒）
   if (document.hidden) return;
   await autoRefreshTick();
+  _dailyLogAutoTick();          // 停在繳交狀況頁時也立刻重抓一次
   _lastRefreshAt = Date.now();
 }
 function startAutoRefresh() {
   _lastSitesSig = _sitesSig(); _lastApprSig = _apprSig();
   setInterval(() => { autoRefreshTick().then(() => { _lastRefreshAt = Date.now(); }); }, 25000);
+  setInterval(_dailyLogAutoTick, 10000);   // 繳交狀況頁專用：每 10 秒重抓，有人填完幾秒內自動更新
   // 多重觸發，避免「分頁仍是前景但視窗失焦 / 瀏覽器凍結背景計時器 / 睡眠喚醒」時看到舊畫面
   document.addEventListener('visibilitychange', autoRefreshKick);  // 切回分頁
   window.addEventListener('focus', autoRefreshKick);               // 視窗重新取得焦點（切回別的程式再回來）
