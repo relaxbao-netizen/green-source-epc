@@ -7724,7 +7724,8 @@ async function renderTaiwanMap() {
       const a = sitePts[i], b = sitePts[j];
       let dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
       if (dist < PIN_MIND) {
-        if (dist < 0.01) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; dist = Math.hypot(dx, dy) || 1; }
+        // 兩圖釘完全重合：用「依案場 id 固定」的方向推開（不可用 Math.random，否則每次刷新方向不同→地圖會變動一次）
+        if (dist < 0.01) { const ang = (((a.s.id || i) * 97 + (b.s.id || j) * 53) % 360) * Math.PI / 180; dx = Math.cos(ang); dy = Math.sin(ang); dist = 1; }
         const push = (PIN_MIND - dist) / 2, ux = dx / dist, uy = dy / dist;
         a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push;
         moved = true;
