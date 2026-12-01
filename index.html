@@ -265,7 +265,9 @@ nav > * { flex-shrink: 0; }
 /* 今日休假／上課等（無座標者）：排在地圖下方，當天有才顯示、不覆蓋地圖 */
 .sv-leave-box { width: fit-content; max-width: calc(100% - 24px); margin: 12px 12px 2px; background: rgba(255,255,255,.95); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; box-shadow: 0 2px 8px rgba(0,0,0,.10); }
 .sv-leave-box .lv-list { display: flex; flex-direction: column; gap: 4px; }
-.sv-leave-box .lv-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text); cursor: pointer; }
+.sv-leave-box .lv-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text); flex-wrap: wrap; }
+.sv-leave-box .lv-person { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.sv-leave-box .lv-sep { color: var(--muted); margin: 0 -2px; }
 .sv-leave-box .lv-av { width: 24px; height: 24px; border-radius: 50%; background-size: cover; background-position: center; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
 
 /* POPUP */
@@ -7957,12 +7959,25 @@ async function renderTaiwanMap() {
   if (items.length) {
     const box = document.createElement('div');
     box.className = 'sv-leave-box';
-    const chips = items.map(({ name, place }) => {
-      const sv = supervisors.find(v => v.name === name);
-      const av = sv && sv.avatar
-        ? `<span class="lv-av" style="background-image:url(${sv.avatar})"></span>`
-        : `<span class="lv-av" style="background:${(sv && sv.color) || '#94a3b8'}">${name.slice(0, 1)}</span>`;
-      return `<span class="lv-chip" onclick="showAvatarCard('${name.replace(/'/g, "\\'")}',event)">${av}${name}<b style="color:${placeColor(place)};font-weight:600">（${place}）</b></span>`;
+    // 同一地點的人合併成一列：頭貼＋姓名以「、」相連，地點只標一次
+    const groups = [];
+    const gIdx = {};
+    items.forEach(({ name, place }) => {
+      if (gIdx[place] == null) { gIdx[place] = groups.length; groups.push({ place, names: [] }); }
+      groups[gIdx[place]].names.push(name);
+    });
+    // 同一地點內依階級排序：工程部主管 → 工地主任（同階級維持原順序）
+    const svRank = n => { const sv = supervisors.find(v => v.name === n); return (sv && sv.role === '工程部主管') ? 0 : 1; };
+    groups.forEach(g => g.names.sort((a, b) => svRank(a) - svRank(b)));
+    const chips = groups.map(({ place, names }) => {
+      const people = names.map(name => {
+        const sv = supervisors.find(v => v.name === name);
+        const av = sv && sv.avatar
+          ? `<span class="lv-av" style="background-image:url(${sv.avatar})"></span>`
+          : `<span class="lv-av" style="background:${(sv && sv.color) || '#94a3b8'}">${name.slice(0, 1)}</span>`;
+        return `<span class="lv-person" onclick="showAvatarCard('${name.replace(/'/g, "\\'")}',event)">${av}${name}</span>`;
+      }).join('<span class="lv-sep">、</span>');
+      return `<span class="lv-chip">${people}<b style="color:${placeColor(place)};font-weight:600">（${place}）</b></span>`;
     }).join('');
     box.innerHTML = `<div class="lv-list">${chips}</div>`;
     card.appendChild(box);
