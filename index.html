@@ -5748,7 +5748,7 @@ function drawDailyLog() {
     frows.forEach(r => {
       const ms = matchSite(r.project);
       const key = ms ? ms.name : r.project;
-      const s = summary[key] || (summary[key] = { resp: new Set(), forms: {}, missByForm: {}, total: 0, overdueByForm: {}, overdueTotal: 0 });
+      const s = summary[key] || (summary[key] = { resp: new Set(), respOver: new Set(), forms: {}, missByForm: {}, total: 0, overdueByForm: {}, overdueTotal: 0 });
       let miss = 0, over = 0;
       for (let d = 1; d <= days; d++) {
         if (effMark(r, d) !== 'x') continue;
@@ -5758,7 +5758,7 @@ function drawDailyLog() {
         if (od) { over++; (s.overdueByForm[form] = s.overdueByForm[form] || []).push(d); }
         if (ms) {
           const date = `${dailyLogYm}-${String(d).padStart(2, '0')}`;
-          supLogsAll.forEach(g => { if (g.site_id === ms.id && g.log_date === date && g.supervisor && !engMgrs.has(g.supervisor)) s.resp.add(g.supervisor); });
+          supLogsAll.forEach(g => { if (g.site_id === ms.id && g.log_date === date && g.supervisor && !engMgrs.has(g.supervisor)) { s.resp.add(g.supervisor); if (od) s.respOver.add(g.supervisor); } });
         }
       }
       s.forms[form] = (s.forms[form] || 0) + miss;
@@ -5780,7 +5780,9 @@ function drawDailyLog() {
     return `<tr><td style="text-align:center">${i + 1}</td>${nameTd}<td style="text-align:left">${appEsc(pmSortNames(msR, [...s.resp]).join('、')) || '—'}</td>${formsShown.map(f => missCell(name, f, s.forms[f] || 0)).join('')}<td onclick="appShowMissDays('${appEsc(name).replace(/'/g, "\\'")}','__total__')" title="點看缺交日期" style="text-align:center;font-weight:700;cursor:pointer">${s.total}</td></tr>`;
   }).join('')
     || `<tr><td colspan="${3 + formsShown.length + 1}" style="text-align:center;color:var(--muted);padding:10px">本月無缺繳 🎉</td></tr>`;
-  html += `<div class="card" style="margin-bottom:16px"><div style="overflow-x:auto"><table class="prog-table" style="font-size:13px"><thead><tr><th>#</th><th style="text-align:left">案場名稱</th><th style="text-align:left">工地主任</th>${formsShown.map(f => `<th style="text-align:center">${appEsc(dlFormLabel(f))}缺繳</th>`).join('')}<th style="text-align:center">合計缺繳</th></tr></thead><tbody>${sumRows}</tbody></table></div></div>`;
+  // 缺繳表與逾期表共用同一組欄寬，讓兩表欄位上下對齊
+  const dlSumColgroup = `<colgroup><col style="width:44px"><col style="width:250px"><col style="width:210px">${formsShown.map(() => `<col style="width:130px">`).join('')}<col style="width:96px"></colgroup>`;
+  html += `<div class="card" style="margin-bottom:16px"><div style="overflow-x:auto"><table class="prog-table" style="font-size:13px;table-layout:fixed">${dlSumColgroup}<thead><tr><th>#</th><th style="text-align:left">案場名稱</th><th style="text-align:left">工地主任</th>${formsShown.map(f => `<th style="text-align:center">${appEsc(dlFormLabel(f))}缺繳</th>`).join('')}<th style="text-align:center">合計缺繳</th></tr></thead><tbody>${sumRows}</tbody></table></div></div>`;
   // 逾期未繳統計卡：超過 3 日曆天仍未交（可追繳）
   const overRows = Object.entries(summary).filter(([, s]) => s.overdueTotal > 0).sort((a, b) => b[1].overdueTotal - a[1].overdueTotal).map(([name, s], i) => {
     const msR = matchSite(name);
@@ -5790,12 +5792,13 @@ function drawDailyLog() {
     const cells = formsShown.map(f => { const n = (s.overdueByForm[f] || []).length; return n > 0
       ? `<td onclick="appShowOverdueDays('${appEsc(name).replace(/'/g, "\\'")}','${f}')" title="點看逾期日期" style="text-align:center;color:#dc2626;font-weight:600;cursor:pointer">${n}</td>`
       : `<td style="text-align:center;color:var(--muted)">0</td>`; }).join('');
-    return `<tr><td style="text-align:center">${i + 1}</td>${nameTd}<td style="text-align:left">${appEsc(pmSortNames(msR, [...s.resp]).join('、')) || '—'}</td>${cells}<td onclick="appShowOverdueDays('${appEsc(name).replace(/'/g, "\\'")}','__total__')" title="點看逾期日期" style="text-align:center;font-weight:700;cursor:pointer">${s.overdueTotal}</td></tr>`;
+    const overResp = s.respOver.size ? [...s.respOver] : [...s.resp]; // 逾期列只列逾期日的負責主任（與逐日明細一致）
+    return `<tr><td style="text-align:center">${i + 1}</td>${nameTd}<td style="text-align:left">${appEsc(pmSortNames(msR, overResp).join('、')) || '—'}</td>${cells}<td onclick="appShowOverdueDays('${appEsc(name).replace(/'/g, "\\'")}','__total__')" title="點看逾期日期" style="text-align:center;font-weight:700;cursor:pointer">${s.overdueTotal}</td></tr>`;
   }).join('');
   const overTotalAll = Object.values(summary).reduce((t, s) => t + s.overdueTotal, 0);
   html += `<div class="section-title" style="font-size:15px;margin-top:4px;display:flex;align-items:center;gap:8px">逾期未繳 <span style="font-size:12px;color:var(--muted);font-weight:400">（超過 3 天未交）</span></div>`;
   const overBody = overRows || `<tr><td colspan="${3 + formsShown.length + 1}" style="text-align:center;color:var(--muted);padding:10px">本月無逾期 🎉</td></tr>`;
-  html += `<div class="card" style="margin-bottom:16px"><div style="overflow-x:auto"><table class="prog-table" style="font-size:13px"><thead><tr><th>#</th><th style="text-align:left">案場名稱</th><th style="text-align:left">工地主任</th>${formsShown.map(f => `<th style="text-align:center">${appEsc(dlFormLabel(f))}逾期</th>`).join('')}<th style="text-align:center">合計逾期</th></tr></thead><tbody>${overBody}</tbody></table></div></div>`;
+  html += `<div class="card" style="margin-bottom:16px"><div style="overflow-x:auto"><table class="prog-table" style="font-size:13px;table-layout:fixed">${dlSumColgroup}<thead><tr><th>#</th><th style="text-align:left">案場名稱</th><th style="text-align:left">工地主任</th>${formsShown.map(f => `<th style="text-align:center">${appEsc(dlFormLabel(f))}逾期</th>`).join('')}<th style="text-align:center">合計逾期</th></tr></thead><tbody>${overBody}</tbody></table></div></div>`;
   shownForms.forEach(({ form, frows }) => {
     const th = Array.from({ length: days }, (_, i) => {
       const d = i + 1, off = !!autoOffLabel(`${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
