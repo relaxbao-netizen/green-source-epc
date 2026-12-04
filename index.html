@@ -10269,7 +10269,7 @@ function appExportMonth(){
   const reqs=appRequests.filter(r=>(r.apply_date||r.created_at||'').slice(0,7)===ym && r.status!=='rejected')
     .sort((a,b)=>String(a.serial_no||'').localeCompare(String(b.serial_no||''),undefined,{numeric:true}));
   if(!reqs.length){ alert(ym+' 沒有追加申請'); return; }
-  const headers=['日期','案場名稱','申請人','追加明細','原因','數量','追加款總額','業務對客戶追加','對客戶追加金額','開票時間','收款時間'];
+  const headers=['日期','案場名稱','申請人','追加明細','原因','數量','追加款總額','業務對客戶追加','對客戶追加金額','已含於原成本','開票時間','收款時間'];
   const NC=headers.length;
   const aoa=[['工程/物料申請控管單', ...Array(NC-1).fill('')], headers];
   const merges=[{s:{r:0,c:0},e:{r:0,c:NC-1}}];
@@ -10283,28 +10283,31 @@ function appExportMonth(){
     totG+=_eff; if(billable) totH+=cAmt;
     items.forEach((it,i)=>{
       const qtyStr=(it.qty!=null&&it.qty!=='')?(it.qty+(it.unit||'')):(it.unit||'');
-      aoa.push([ i===0?fmtD(r.apply_date):'', i===0?(r.site_name||''):'', i===0?(r.applicant||''):'',
+      aoa.push([ i===0?fmtD(r.apply_date):'', i===0?(r.site_name||''):'', i===0?(String(r.applicant||'').split(/\s+/)[0]):'',
         it.name||'', i===0?(r.reason_text||''):'', qtyStr,
-        i===0?_eff:'', i===0?(billable?'O':'X'):'', i===0?(cAmt||''):'',
+        i===0?_eff:'', i===0?(billable?'O':'X'):'', i===0?(cAmt||''):'', i===0?(appCostIncluded(r)?'O':'X'):'',
         i===0?fmtD(r.invoice_date):'', i===0?fmtD(r.payment_date):'' ]);
     });
     const endRow=aoa.length-1;
-    if(endRow>startRow) [0,1,2,4,6,7,8,9,10].forEach(c=>merges.push({s:{r:startRow,c},e:{r:endRow,c}}));
+    if(endRow>startRow) [0,1,2,4,6,7,8,9,10,11].forEach(c=>merges.push({s:{r:startRow,c},e:{r:endRow,c}}));
   });
   const totalRow=aoa.length;
-  aoa.push(['','','','','','總計',totG,'',totH,'','']);
+  aoa.push(['','','','','','總計',totG,'',totH,'','','']);
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   ws['!merges']=merges;
-  ws['!cols']=[{wch:11},{wch:14},{wch:10},{wch:34},{wch:36},{wch:9},{wch:13},{wch:14},{wch:14},{wch:12},{wch:12}];
+  ws['!cols']=[{wch:11},{wch:14},{wch:10},{wch:34},{wch:36},{wch:9},{wch:13},{wch:14},{wch:14},{wch:14},{wch:12},{wch:12}];
   const bd={style:'thin',color:{rgb:'CBD5E1'}}; const allB={top:bd,bottom:bd,left:bd,right:bd};
+  const FN='微軟正黑體';
   const range=XLSX.utils.decode_range(ws['!ref']);
   for(let R=range.s.r;R<=range.e.r;R++) for(let C=range.s.c;C<=range.e.c;C++){
     const ref=XLSX.utils.encode_cell({r:R,c:C}); if(!ws[ref]) ws[ref]={t:'s',v:''};
     const left=(C===3||C===4);
-    ws[ref].s={border:allB, alignment:{vertical:'center',horizontal:left?'left':'center',wrapText:true}};
-    if(R===0) ws[ref].s={border:allB, font:{bold:true,sz:14}, alignment:{horizontal:'center',vertical:'center'}};
-    else if(R===1) ws[ref].s={border:allB, font:{bold:true,color:{rgb:'FFFFFF'}}, fill:{fgColor:{rgb:'059669'}}, alignment:{horizontal:'center',vertical:'center'}};
-    else if(R===totalRow) ws[ref].s={border:allB, font:{bold:true}, alignment:{horizontal:C>=6?'right':'center',vertical:'center'}};
+    const money=(C===6||C===8);   // 追加款總額、對客戶追加金額
+    ws[ref].s={border:allB, font:{name:FN}, alignment:{vertical:'center',horizontal:money?'right':(left?'left':'center'),wrapText:true}};
+    if(R===0) ws[ref].s={border:allB, font:{name:FN,bold:true,sz:14}, alignment:{horizontal:'center',vertical:'center'}};
+    else if(R===1) ws[ref].s={border:allB, font:{name:FN,bold:true,color:{rgb:'FFFFFF'}}, fill:{fgColor:{rgb:'059669'}}, alignment:{horizontal:'center',vertical:'center'}};
+    else if(R===totalRow) ws[ref].s={border:allB, font:{name:FN,bold:true}, alignment:{horizontal:C>=6?'right':'center',vertical:'center'}};
+    if((C===6||C===8) && ws[ref].t==='n') ws[ref].z='#,##0';   // 金額千分位
   }
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'工程物料申請控管單');
   XLSX.writeFile(wb, mNum+'月工程物料申請控管單.xlsx');
