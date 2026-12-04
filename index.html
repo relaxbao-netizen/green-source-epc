@@ -10285,7 +10285,7 @@ function appExportMonth(){
       const qtyStr=(it.qty!=null&&it.qty!=='')?(it.qty+(it.unit||'')):(it.unit||'');
       aoa.push([ i===0?fmtD(r.apply_date):'', i===0?(r.site_name||''):'', i===0?(String(r.applicant||'').split(/\s+/)[0]):'',
         it.name||'', i===0?(r.reason_text||''):'', qtyStr,
-        i===0?_eff:'', i===0?(billable?'O':'X'):'', i===0?(cAmt||''):'', i===0?(appCostIncluded(r)?'O':'X'):'',
+        i===0?_eff:'', i===0?(billable?'O':'X'):'', i===0?(cAmt||''):'', i===0?(appCostIncluded(r)?_eff:''):'',
         i===0?fmtD(r.invoice_date):'', i===0?fmtD(r.payment_date):'' ]);
     });
     const endRow=aoa.length-1;
@@ -10302,12 +10302,12 @@ function appExportMonth(){
   for(let R=range.s.r;R<=range.e.r;R++) for(let C=range.s.c;C<=range.e.c;C++){
     const ref=XLSX.utils.encode_cell({r:R,c:C}); if(!ws[ref]) ws[ref]={t:'s',v:''};
     const left=(C===3||C===4);
-    const money=(C===6||C===8);   // 追加款總額、對客戶追加金額
+    const money=(C===6||C===8||C===9);   // 追加款總額、對客戶追加金額、已含於原成本
     ws[ref].s={border:allB, font:{name:FN}, alignment:{vertical:'center',horizontal:money?'right':(left?'left':'center'),wrapText:true}};
     if(R===0) ws[ref].s={border:allB, font:{name:FN,bold:true,sz:14}, alignment:{horizontal:'center',vertical:'center'}};
     else if(R===1) ws[ref].s={border:allB, font:{name:FN,bold:true,color:{rgb:'FFFFFF'}}, fill:{fgColor:{rgb:'059669'}}, alignment:{horizontal:'center',vertical:'center'}};
     else if(R===totalRow) ws[ref].s={border:allB, font:{name:FN,bold:true}, alignment:{horizontal:C>=6?'right':'center',vertical:'center'}};
-    if((C===6||C===8) && ws[ref].t==='n') ws[ref].z='#,##0';   // 金額千分位
+    if((C===6||C===8||C===9) && ws[ref].t==='n') ws[ref].z='#,##0';   // 金額千分位
   }
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'工程物料申請控管單');
   XLSX.writeFile(wb, mNum+'月工程物料申請控管單.xlsx');
@@ -11115,8 +11115,8 @@ function appResultTableHTML(rows, compact, desc){
     return `<table class="prog-table" style="width:100%;min-width:0;table-layout:fixed;font-size:12px"><thead><tr><th style="width:14%;white-space:normal">流水號</th><th style="width:14%;white-space:normal">日期</th><th style="width:22%;white-space:normal">工程名稱</th><th style="width:16%;white-space:normal">申請人</th><th style="width:18%;white-space:normal">金額</th><th style="width:16%;white-space:normal">狀態</th></tr></thead><tbody>${rows.map(r=>`<tr onclick="appViewReq(${r.id})" style="cursor:pointer">
     <td style="word-break:break-all">${appEsc(r.serial_no)}</td><td>${appEsc((r.apply_date||'').slice(0,10))}</td><td style="text-align:left;word-break:break-all">${appEsc(siteShortName(r.site_name))}</td><td style="word-break:break-all">${appEsc(r.applicant)}</td><td style="text-align:right">${(appEffTotal(r)==null)?'<span style="color:#d97706">待定</span>':appMoney(appEffTotal(r))}</td><td>${badge(r)}</td></tr>`).join('')}</tbody></table>`;
   }
-  return APP_BILL_COLOR_NOTE + `<div style="overflow-x:auto"><table class="prog-table" style="min-width:1040px"><thead><tr><th>流水號</th><th style="text-align:center">日期</th><th>工程名稱</th><th>申請人</th><th>追加明細</th><th style="text-align:right">金額</th><th style="text-align:right">對客戶請款</th><th style="text-align:center">已含於原成本</th><th>狀態</th></tr></thead><tbody>${rows.map(r=>`<tr onclick="appViewReq(${r.id})" style="cursor:pointer">
-    <td>${appEsc(r.serial_no)}</td><td style="white-space:nowrap;text-align:center">${appEsc((r.apply_date||'').slice(0,10))}</td><td style="text-align:left">${appEsc(siteShortName(r.site_name))}</td><td style="white-space:nowrap">${appEsc(r.applicant)}</td><td style="text-align:left">${itemSumm(r)}</td><td style="text-align:right">${(appEffTotal(r)==null)?'<span style="color:#d97706">待定</span>':appMoney(appEffTotal(r))}</td><td style="text-align:right">${Number(r.client_amount)>0?`<span style="color:${appBillColor(r)};font-weight:600">${appMoney(r.client_amount)}</span>`:'—'}</td><td style="text-align:center">${appCostIncluded(r)?'<span style="color:#7c3aed;font-weight:600">是</span>':'—'}</td><td>${badge(r)}</td></tr>`).join('')}</tbody></table></div>`;
+  return APP_BILL_COLOR_NOTE + `<div style="overflow-x:auto"><table class="prog-table" style="min-width:1040px"><thead><tr><th>流水號</th><th style="text-align:center">日期</th><th>工程名稱</th><th>申請人</th><th>追加明細</th><th style="text-align:right">金額</th><th style="text-align:right">對客戶請款</th><th style="text-align:right">已含於原成本</th><th>狀態</th></tr></thead><tbody>${rows.map(r=>`<tr onclick="appViewReq(${r.id})" style="cursor:pointer">
+    <td>${appEsc(r.serial_no)}</td><td style="white-space:nowrap;text-align:center">${appEsc((r.apply_date||'').slice(0,10))}</td><td style="text-align:left">${appEsc(siteShortName(r.site_name))}</td><td style="white-space:nowrap">${appEsc(r.applicant)}</td><td style="text-align:left">${itemSumm(r)}</td><td style="text-align:right">${(appEffTotal(r)==null)?'<span style="color:#d97706">待定</span>':appMoney(appEffTotal(r))}</td><td style="text-align:right">${Number(r.client_amount)>0?`<span style="color:${appBillColor(r)};font-weight:600">${appMoney(r.client_amount)}</span>`:'—'}</td><td style="text-align:right">${appCostIncluded(r)?`<span style="color:#7c3aed;font-weight:600">${appEffTotal(r)==null?'待定':appMoney(appEffTotal(r))}</span>`:'—'}</td><td>${badge(r)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function runAppQuery(){
   // 統一用 appQueryFilterPass（與下拉選項同一套邏輯），避免兩份篩選程式分歧
