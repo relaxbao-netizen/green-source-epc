@@ -5703,8 +5703,10 @@ function drawDailyLog() {
     (s.name && project.includes(s.name)) ||
     ((SITE_ALIASES[s.label] || []).some(a => project.includes(a))));
   const isDispatched = project => !!matchSite(project);
-  // 每案場每日是否有派工（供自動判斷「-」）
-  const dispDay = new Set((typeof supLogs !== 'undefined' ? supLogs : []).filter(r => (r.log_date || '').slice(0, 7) === dailyLogYm && r.site_id != null).map(r => r.site_id + '|' + r.log_date));
+  // 工程部主管（林根玄 Aaron、許白龍 Pailung 等）無論派到哪都不用寫施工日誌／工具箱 → 不產生繳交義務
+  const DL_SUP_EXEMPT = new Set((typeof supervisors !== 'undefined' ? supervisors : []).filter(v => v.role === '工程部主管').map(v => v.name));
+  // 每案場每日是否有「需繳交者」派工（供自動判斷「-」；當天只有免寫主管去＝視同未派工，不用交）
+  const dispDay = new Set((typeof supLogs !== 'undefined' ? supLogs : []).filter(r => (r.log_date || '').slice(0, 7) === dailyLogYm && r.site_id != null && !DL_SUP_EXEMPT.has(r.supervisor)).map(r => r.site_id + '|' + r.log_date));
   // 自動值：有交→○；否則當日有派工→x、當日沒派工→-；無資料(未來)→空白
   const _todayStr = (typeof localDate === 'function') ? localDate(new Date()) : new Date().toISOString().slice(0, 10);
   // 逾期判定：某天日誌超過 3 個「日曆天」仍未交就算逾期（週一的 → 週四就逾期）。門檻日＝今天往前 3 天，缺繳日 ≤ 門檻日即逾期
@@ -5743,7 +5745,7 @@ function drawDailyLog() {
   const formsShown = shownForms.map(f => f.form);
   const summary = {};
   const supLogsAll = (typeof supLogs !== 'undefined' ? supLogs : []);
-  const engMgrs = new Set((typeof supervisors !== 'undefined' ? supervisors : []).filter(v => v.role === '工程部主管').map(v => v.name)); // Aaron、白龍等主管不列為責任工地主任
+  const engMgrs = DL_SUP_EXEMPT; // Aaron、白龍等工程部主管不列為責任工地主任（與上方免寫名單同一份）
   shownForms.forEach(({ form, frows }) => {
     frows.forEach(r => {
       const ms = matchSite(r.project);
