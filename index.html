@@ -5693,8 +5693,10 @@ function drawDailyLog() {
   }
   const [y, m] = dailyLogYm.split('-').map(Number);
   const days = new Date(y, m, 0).getDate();
-  // 只顯示「該月有派工」的案場：以派工排程(supLogs)當月出現的案場，比對日誌專案名稱
-  const dispIds = new Set((typeof supLogs !== 'undefined' ? supLogs : []).filter(r => (r.log_date || '').slice(0, 7) === dailyLogYm).map(r => r.site_id));
+  // 工程部主管（林根玄 Aaron、許白龍 Pailung 等）無論派到哪都不用寫施工日誌／工具箱 → 不產生繳交義務
+  const DL_SUP_EXEMPT = new Set((typeof supervisors !== 'undefined' ? supervisors : []).filter(v => v.role === '工程部主管').map(v => v.name));
+  // 只顯示「該月有需繳交者派工」的案場：整月只有免寫主管去（或沒人去）的案場整行不顯示
+  const dispIds = new Set((typeof supLogs !== 'undefined' ? supLogs : []).filter(r => (r.log_date || '').slice(0, 7) === dailyLogYm && !DL_SUP_EXEMPT.has(r.supervisor)).map(r => r.site_id));
   const dispSites = (typeof sites !== 'undefined' ? sites : []).filter(s => dispIds.has(s.id));
   // 案場 label 與 ezteamwork 專案名不一致時的別名對照（AP7 日誌名寫「台積AP7」少了「電」）
   const SITE_ALIASES = { '盛餘屏南': ['屏南廠'], '創奕學甲': ['學甲'], '台積電AP7': ['台積AP7'], '板橋果菜市場': ['新北果菜市場'], '中科友達': ['中科管一期'], '臺科大華夏': ['華夏校區'] };
@@ -5703,10 +5705,10 @@ function drawDailyLog() {
     (s.name && project.includes(s.name)) ||
     ((SITE_ALIASES[s.label] || []).some(a => project.includes(a))));
   const isDispatched = project => !!matchSite(project);
-  // 工程部主管（林根玄 Aaron、許白龍 Pailung 等）無論派到哪都不用寫施工日誌／工具箱 → 不產生繳交義務
-  const DL_SUP_EXEMPT = new Set((typeof supervisors !== 'undefined' ? supervisors : []).filter(v => v.role === '工程部主管').map(v => v.name));
-  // 每案場每日是否有「需繳交者」派工（供自動判斷「-」；當天只有免寫主管去＝視同未派工，不用交）
+  // 每案場每日是否有「需繳交者」派工（排除免寫主管）；當天只有免寫主管去＝不用交
   const dispDay = new Set((typeof supLogs !== 'undefined' ? supLogs : []).filter(r => (r.log_date || '').slice(0, 7) === dailyLogYm && r.site_id != null && !DL_SUP_EXEMPT.has(r.supervisor)).map(r => r.site_id + '|' + r.log_date));
+  // 當天是否有任何人派工（含免寫主管）：用來區分「只有主管去(留白不顯示)」與「完全沒派工(顯示-)」
+  const dispDayAny = new Set((typeof supLogs !== 'undefined' ? supLogs : []).filter(r => (r.log_date || '').slice(0, 7) === dailyLogYm && r.site_id != null).map(r => r.site_id + '|' + r.log_date));
   // 自動值：有交→○；否則當日有派工→x、當日沒派工→-；無資料(未來)→空白
   const _todayStr = (typeof localDate === 'function') ? localDate(new Date()) : new Date().toISOString().slice(0, 10);
   // 逾期判定：某天日誌超過 3 個「日曆天」仍未交就算逾期（週一的 → 週四就逾期）。門檻日＝今天往前 3 天，缺繳日 ≤ 門檻日即逾期
@@ -5720,7 +5722,10 @@ function drawDailyLog() {
     if (mk === undefined || mk === null || mk === '') return '';
     const dateStr = `${dailyLogYm}-${String(d).padStart(2, '0')}`;
     if (dateStr >= _todayStr) return '';   // 今天(含)以後那天還沒過完，不能算缺繳
-    return (ms && dispDay.has(ms.id + '|' + dateStr)) ? 'x' : '-';
+    const dkey = ms ? (ms.id + '|' + dateStr) : '';
+    if (ms && dispDay.has(dkey)) return 'x';        // 有需繳交者派工、沒交 → 缺繳
+    if (ms && dispDayAny.has(dkey)) return '';      // 當天只有免寫主管(Aaron/白龍)去 → 留白不顯示
+    return '-';                                     // 當天完全沒派工 → 不用交
   };
   // 生效值：手動 override 優先，否則用自動值
   const effMark = (r, d) => (r.overrides || {})[String(d)] || autoMark(r, d);
