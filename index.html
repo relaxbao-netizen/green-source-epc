@@ -5758,15 +5758,18 @@ function drawDailyLog() {
       const s = summary[key] || (summary[key] = { resp: new Set(), respOver: new Set(), forms: {}, missByForm: {}, total: 0, overdueByForm: {}, overdueTotal: 0 });
       let miss = 0, over = 0;
       for (let d = 1; d <= days; d++) {
-        if (effMark(r, d) !== 'x') continue;
+        const v = effMark(r, d);
+        const date = `${dailyLogYm}-${String(d).padStart(2, '0')}`;
+        const red = (v === 'x' || v === '○') && wasLate(r, d);   // 逐日表紅底：逾期未繳(x)＋曾逾期已補交(○)都算一次
+        if (red) {
+          over++;
+          (s.overdueByForm[form] = s.overdueByForm[form] || []).push(d);
+          if (ms) supLogsAll.forEach(g => { if (g.site_id === ms.id && g.log_date === date && g.supervisor && !engMgrs.has(g.supervisor)) s.respOver.add(g.supervisor); });
+        }
+        if (v !== 'x') continue;
         miss++;
         (s.missByForm[form] = s.missByForm[form] || []).push(d);
-        const od = isOverdueMiss(r, d);
-        if (od) { over++; (s.overdueByForm[form] = s.overdueByForm[form] || []).push(d); }
-        if (ms) {
-          const date = `${dailyLogYm}-${String(d).padStart(2, '0')}`;
-          supLogsAll.forEach(g => { if (g.site_id === ms.id && g.log_date === date && g.supervisor && !engMgrs.has(g.supervisor)) { s.resp.add(g.supervisor); if (od) s.respOver.add(g.supervisor); } });
-        }
+        if (ms) supLogsAll.forEach(g => { if (g.site_id === ms.id && g.log_date === date && g.supervisor && !engMgrs.has(g.supervisor)) s.resp.add(g.supervisor); });
       }
       s.forms[form] = (s.forms[form] || 0) + miss;
       s.total += miss;
