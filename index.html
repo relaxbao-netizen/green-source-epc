@@ -118,6 +118,7 @@ nav > * { flex-shrink: 0; }
 .bot .bot-link { grid-area: link; }
 .bot .bot-cert { grid-area: cert; }
 .bot .bot-ins { grid-area: ins; }
+.bot .bot-laban { grid-area: laban; }
 /* 底排各卡只佔內容高度，不要被拉伸填滿整欄高度造成下方留白 */
 .bot .course-entry, .bot .weekly-entry, .bot .home-cert-card, .bot .home-ins-card { align-self: start; }
 .entry-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -896,10 +897,23 @@ body.modal-open { overflow: hidden; }
 
   <!-- 底部磁磚：週報 ｜ 快速入口(課程＋規範書) ｜ 證照(上)/保險(下) -->
   <div class="bot">
-    <!-- col1：現場工程師養成計畫（與週報左右交換後移到左邊） -->
-    <div class="card course-entry bot-weekly" style="cursor:pointer" onclick="showPage('course')">
-      <div class="card-title">現場工程師養成計畫 10 堂課</div>
-      <img class="course-cover" src="courses/course-cover.jpg" alt="現場工程師養成計畫大綱" loading="lazy" decoding="async">
+    <!-- col1：現場工程師養成計畫 ＋ 工班進場勞安文件（合併為同一張卡，上下兩個入口） -->
+    <div class="card bot-weekly" style="display:flex;flex-direction:column;gap:14px">
+      <div class="course-entry" style="cursor:pointer" onclick="showPage('course')">
+        <div class="card-title">現場工程師養成計畫 10 堂課</div>
+        <img class="course-cover" src="courses/course-cover.jpg" alt="現場工程師養成計畫大綱" loading="lazy" decoding="async">
+      </div>
+      <div style="border-top:1px solid var(--border);margin-top:2px"></div>
+      <div style="cursor:pointer" onclick="showPage('laban')" title="工班進場勞安文件：選案場自動帶入、下載列印">
+        <div class="card-title">工班進場勞安文件</div>
+        <div style="margin-top:4px;border-radius:10px;background:linear-gradient(135deg,#065f46,#10b981);color:#fff;display:flex;align-items:center;gap:14px;padding:16px 18px">
+          <div style="font-size:34px;line-height:1">🦺</div>
+          <div>
+            <div style="font-weight:800;font-size:15px">9 份簽署表單</div>
+            <div style="font-size:12px;opacity:.92;margin-top:2px">選案場自動帶入 · 下載列印免重打</div>
+          </div>
+        </div>
+      </div>
     </div>
     <!-- col2：最新工程部週報 -->
     <a class="card doc-entry weekly-entry bot-link" href="weekly/工程部週報 20261204_1334.pdf" target="_blank" rel="noopener">
@@ -915,6 +929,28 @@ body.modal-open { overflow: hidden; }
       <div id="home-ins-list"></div>
     </div>
   </div>
+</div>
+
+<!-- ===== 工班進場勞安文件 ===== -->
+<div id="page-laban" class="page">
+  <div class="section-title" style="display:flex;align-items:center;gap:10px">
+    <button class="btn-secondary" style="padding:6px 12px;font-size:13px" onclick="showPage('home')">← 返回首頁</button>
+    工班進場勞安文件
+  </div>
+  <div class="card" style="padding:16px 18px">
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end">
+      <div style="flex:2;min-width:240px">
+        <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px">選擇案場</label>
+        <select id="laban-site" onchange="renderLabanList()" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:14px;background:#fff"></select>
+      </div>
+      <div style="flex:1;min-width:150px">
+        <label style="font-size:13px;color:var(--muted);display:block;margin-bottom:4px">日期</label>
+        <input type="date" id="laban-date" onchange="renderLabanList()" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:14px;box-sizing:border-box">
+      </div>
+    </div>
+    <div id="laban-siteinfo" style="margin-top:12px;font-size:13px;color:var(--text2);line-height:1.7"></div>
+  </div>
+  <div id="laban-list" style="margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px"></div>
 </div>
 
 <!-- ===== 課程園地 ===== -->
@@ -6070,6 +6106,241 @@ function showPage(id, btn) {
   if (id === 'equip')    renderEquip();
   if (id === 'dailylog') renderDailyLog();
   if (id === 'approval') showAppSection('dash');
+  if (id === 'laban')    renderLabanPage();
+}
+
+// ===================== 工班進場勞安文件 =====================
+// 範本放 勞安表單/ 資料夾；ready=true 的已可自動帶入下載，其餘陸續優化建置
+const LABAN_FORMS = [
+  { no: 1, title: '承攬商每日施工前危害告知會議記錄', mode: 'print', ready: true,  fill: '日期、施工區域(地址)、工地主任' },
+  { no: 2, title: '吊掛作業前危害宣導告知資料',       ready: false },
+  { no: 3, title: '營建機械作業前自主檢查檢查表',     ready: false },
+  { no: 4, title: '電氣作業前安全檢查表',             ready: false },
+  { no: 5, title: '協議組織會議紀錄表',               ready: false },
+  { no: 6, title: '承攬人承攬工程安全衛生管理承諾書', ready: false },
+  { no: 7, title: '勞工安全紀律承諾書',               ready: false },
+  { no: 8, title: '安全衛生工作守則',                 ready: false },
+  { no: 9, title: '統包工程 施工人員名冊',            ready: false },
+];
+function labanCnName(s) { return String(s || '').split(/[\sA-Za-z]/)[0].trim(); }
+function labanSelSite() {
+  const el = document.getElementById('laban-site'); if (!el) return null;
+  const id = Number(el.value);
+  return (typeof sites !== 'undefined' ? sites : []).find(s => s.id === id) || null;
+}
+function labanFmtDate(val, fmt) {
+  if (!val) return '';
+  const [y, m, d] = String(val).split(/[-/]/).map(Number);
+  if (!y || !m || !d) return '';
+  if (fmt === 'cjk')  return `${y}年${m}月${d}日`;
+  if (fmt === 'roc')  return `民國${y - 1911}年${m}月${d}日`;
+  return `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`;   // slash
+}
+function labanTokens(site, dateVal, fmt) {
+  const pm = labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || '');
+  return {
+    '{{SITE}}': site.name || site.label || '',
+    '{{ADDR}}': site.addr || '',
+    '{{PM}}': pm,
+    '{{CONTRACTOR}}': '綠源科技股份有限公司',
+    '{{DATE}}': labanFmtDate(dateVal, fmt || 'slash'),
+    '{{START}}': labanFmtDate(site.contract_start || site.start || '', fmt === 'roc' ? 'roc' : 'slash'),
+    '{{END}}': labanFmtDate(site.contract_end || site.end || '', fmt === 'roc' ? 'roc' : 'slash'),
+  };
+}
+function renderLabanPage() {
+  const sel = document.getElementById('laban-site');
+  if (sel) {
+    const list = (typeof sites !== 'undefined' ? sites : []).slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hant'));
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— 請選擇案場 —</option>' + list.map(s => `<option value="${s.id}">${appEsc(s.label || s.name)}</option>`).join('');
+    if (cur) sel.value = cur;
+  }
+  const dt = document.getElementById('laban-date');
+  if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
+  renderLabanList();
+}
+function renderLabanList() {
+  const info = document.getElementById('laban-siteinfo');
+  const site = labanSelSite();
+  if (info) {
+    info.innerHTML = site
+      ? `📍 <b>${appEsc(site.name || site.label)}</b>　|　地址：${appEsc(site.addr || '（未填）')}　|　工地主任：${appEsc(labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || '') || '（未填）')}`
+      : '<span style="color:var(--muted)">請先選擇案場，下載時會自動帶入該案場資訊。</span>';
+  }
+  const box = document.getElementById('laban-list'); if (!box) return;
+  box.innerHTML = LABAN_FORMS.map(f => {
+    const btn = f.ready
+      ? `<button onclick="labanPrint(${f.no})" style="margin-top:10px;padding:8px 14px;font-size:13px;border:none;border-radius:8px;cursor:pointer;background:#059669;color:#fff;font-weight:700">🖨 填入並列印 / 存 PDF</button>`
+      : `<button disabled style="margin-top:10px;padding:8px 14px;font-size:13px;border:1px dashed var(--border);border-radius:8px;background:#f8fafc;color:var(--muted);cursor:not-allowed">優化建置中</button>`;
+    const badge = f.ready
+      ? `<span style="font-size:11px;background:#d1fae5;color:#065f46;border-radius:10px;padding:2px 8px;font-weight:700">可自動帶入</span>`
+      : `<span style="font-size:11px;background:#f1f5f9;color:#64748b;border-radius:10px;padding:2px 8px">待優化</span>`;
+    return `<div class="card" style="padding:14px 16px;display:flex;flex-direction:column">
+      <div style="display:flex;align-items:flex-start;gap:8px">
+        <div style="font-size:18px;font-weight:800;color:var(--accent,#059669);min-width:24px">${f.no}</div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:14px;line-height:1.4">${appEsc(f.title)}</div>
+          <div style="margin-top:4px">${badge}</div>
+          ${f.fill ? `<div style="font-size:12px;color:var(--muted);margin-top:6px">帶入：${appEsc(f.fill)}</div>` : ''}
+        </div>
+      </div>
+      ${btn}
+    </div>`;
+  }).join('');
+}
+async function labanDownload(no) {
+  const f = LABAN_FORMS.find(x => x.no === no); if (!f || !f.ready) return;
+  const site = labanSelSite();
+  if (!site) { alert('請先選擇案場'); return; }
+  const dateVal = (document.getElementById('laban-date') || {}).value || new Date().toISOString().slice(0, 10);
+  if (!window.JSZip) { alert('元件尚未載入，請稍候再試'); return; }
+  try {
+    const res = await fetch(encodeURI('勞安表單/' + f.file));
+    if (!res.ok) throw new Error('範本讀取失敗 ' + res.status);
+    const buf = await res.arrayBuffer();
+    const zip = await JSZip.loadAsync(buf);
+    const tok = labanTokens(site, dateVal, f.dateFmt);
+    const isXlsx = /\.xlsx$/i.test(f.file);
+    const targets = isXlsx ? ['xl/sharedStrings.xml'] : ['word/document.xml'];
+    for (const t of targets) {
+      const file = zip.file(t); if (!file) continue;
+      let xml = await file.async('string');
+      for (const [k, v] of Object.entries(tok)) xml = xml.split(k).join(appEsc(v));
+      zip.file(t, xml);
+    }
+    const blob = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${f.no}_${f.title}_${site.label || site.name}_${dateVal}.${isXlsx ? 'xlsx' : 'docx'}`;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  } catch (e) {
+    alert('下載失敗：' + e.message);
+  }
+}
+
+// ---- 自製列印版（乾淨版面，填入案場資料後列印／存 PDF）----
+const LABAN_RENDER = { 1: labanForm1HTML };
+const LB_CK = '&#9744;';   // ☐ 空心方框
+function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
+function labanChkList(arr) { return arr.map(labanChk).join(''); }
+function labanPrint(no) {
+  const f = LABAN_FORMS.find(x => x.no === no);
+  const render = LABAN_RENDER[no];
+  if (!f || !render) { alert('此表單尚未建置'); return; }
+  const site = labanSelSite();
+  if (!site) { alert('請先選擇案場'); return; }
+  const dateVal = (document.getElementById('laban-date') || {}).value || new Date().toISOString().slice(0, 10);
+  const w = window.open('', '_blank');
+  if (!w) { alert('瀏覽器攔截了新視窗，請允許彈出視窗後再試'); return; }
+  w.document.write(labanPrintWrap(f.title, site, dateVal, render(site, dateVal)));
+  w.document.close();
+}
+function labanPrintWrap(title, site, dateVal, bodyHtml) {
+  const fname = `${title}_${site.label || site.name}_${dateVal}`;
+  return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${appEsc(fname)}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Microsoft JhengHei','PingFang TC',sans-serif;color:#000;background:#f1f5f9;padding:20px}
+.lb-toolbar{max-width:794px;margin:0 auto 14px;display:flex;gap:10px;justify-content:flex-end}
+.lb-toolbar button{padding:9px 18px;font-size:14px;border:none;border-radius:8px;cursor:pointer;font-weight:700}
+.lb-print{background:#059669;color:#fff}.lb-close{background:#e2e8f0;color:#334155}
+.lb-page{max-width:794px;margin:0 auto;background:#fff;padding:16px 26px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.lb-head{display:flex;align-items:center;gap:12px;margin:0 0 7px;border-bottom:3px solid #9ca3af;padding-bottom:5px}
+.lb-title{text-align:center;font-size:22px;font-weight:700;color:#374151}
+table{width:100%;border-collapse:collapse}
+td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top;line-height:1.35}
+.lb-hd{background:#f3f4f6;color:#374151;font-weight:700;text-align:left;border-left:4px solid #9ca3af;padding:5px 10px}
+.lb-sub{background:#e9edf1;color:#374151;font-weight:600;text-align:center}
+.lb-fill{font-weight:400;color:#000;vertical-align:middle}
+.lb-lbl{text-align:center;background:#f1f3f5;color:#374151;vertical-align:middle}
+.lb-vlbl{writing-mode:vertical-rl;text-orientation:upright;text-align:center;letter-spacing:2px;font-weight:700;background:#e9edf1;color:#374151;white-space:nowrap;vertical-align:middle}
+.lb-ck{display:inline-block;margin:1px 8px 1px 0;font-size:12px;white-space:nowrap}
+.lb-sec{margin-top:2px}
+.lb-note{font-size:12px;line-height:1.5}
+.lb-note li{margin-left:15px}
+.lb-blank{min-height:22px}
+@media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}@page{size:A4;margin:12mm}}
+</style></head><body>
+<div class="lb-toolbar">
+  <button class="lb-print" onclick="window.print()">🖨 列印 / 存 PDF</button>
+  <button class="lb-close" onclick="window.close()">關閉</button>
+</div>
+<div class="lb-page">${bodyHtml}</div>
+</body></html>`;
+}
+function labanForm1HTML(site, dateVal) {
+  const addr = appEsc(site.addr || '');
+  const pm = appEsc(labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || ''));
+  const date = labanFmtDate(dateVal, 'slash');
+  // 現場安全衛生措施 5 欄
+  const COL = {
+    '個人防護具(1)': ['安全帽', '安全鞋', '安全面罩', '安全眼鏡', '安全帶', '耳塞', '電焊手套', '絕緣手套', '絕緣鞋', '防切割手套'],
+    '個人防護具(2)': ['SCBA', '防毒面具', '防塵口罩', '防護衣', '防化圍裙', '防化手套', '防化鞋'],
+    '安全防護設施(1)': ['自走車', '合梯', '爬梯', '施工架', '安全母索', '安全防護網', '護籠／護欄', '警示圍籬', '照明設備'],
+    '安全防護設施(2)': ['通風設備', '高壓電防護設備', '接地棒', '絕緣墊', '電焊防電擊裝置', 'Lockout/Tagout', '氣體偵測器', '漏電斷路器', '檢電器', '防火毯', '通訊設備', '滅火器', '氧乙炔焊防回火裝置', '其他：'],
+    '廠商教育訓練與檢查': ['勞工安衛教育訓練', '特殊作業主管', '自動檢查', '急救／搶救設備', '急救箱', '搶救設備'],
+  };
+  const measureHd = Object.keys(COL).map(k => `<th class="lb-sub" style="width:20%">${k}</th>`).join('');
+  const measureBody = Object.keys(COL).map(k => `<td>${COL[k].map(i => `<div class="lb-ck">${LB_CK} ${appEsc(i)}</div>`).join('')}</td>`).join('');
+  const notes = ['進入工區需配戴安全帽(含帽扣)、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2M以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2M內易燃物應淨空。(若無法淨空，應使用防火毯)', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
+  return `
+  <div class="lb-head">
+    <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
+    <div class="lb-title" style="flex:1">承攬商每日施工前危害告知會議記錄</div>
+    <div style="width:46px;flex-shrink:0"></div>
+  </div>
+  <table>
+    <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
+    <tr>
+      <td class="lb-lbl" style="height:26px">廠商名稱</td><td class="lb-fill">綠源科技股份有限公司</td>
+      <td class="lb-lbl">日期</td><td class="lb-fill">${appEsc(date)}</td>
+    </tr>
+    <tr>
+      <td class="lb-lbl" style="height:26px">施工區域</td><td class="lb-fill">${addr}</td>
+      <td class="lb-lbl">工地主任</td><td class="lb-fill">${pm}</td>
+    </tr>
+    <tr>
+      <td class="lb-lbl" style="height:26px">廠商記錄者</td><td></td>
+      <td class="lb-lbl">作業人數</td><td></td>
+    </tr>
+  </table>
+  <table class="lb-sec">
+    ${Array.from({ length: 4 }).map((_, i) => i === 0
+      ? `<tr><td class="lb-vlbl" rowspan="4" style="width:4%">工作內容</td><td rowspan="4" style="width:30%"></td><td class="lb-vlbl" rowspan="4" style="width:4%">施工人員簽名</td>${'<td style="height:24px"></td>'.repeat(5)}</tr>`
+      : `<tr>${'<td style="height:24px"></td>'.repeat(5)}</tr>`
+    ).join('')}
+  </table>
+  <table class="lb-sec"><tr><td class="lb-blank" style="height:58px">※監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px">(事前告知該承攬人有關其事業工作環境、危害因素及有關安全衛生規定應採取之措施。)</span></td></tr></table>
+  <table class="lb-sec"><tr><td class="lb-blank" style="height:58px">※承攬商工安／監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px">(承攬商工安／監工於作業前進行相關施工危害告知及說明應採必要之安全措施。)</span></td></tr></table>
+  <table class="lb-sec">
+    <tr><td class="lb-hd" colspan="6">施工危害因素（請勾選）　${LB_CK} NA(無特殊危害)</td></tr>
+    <tr>
+      <th class="lb-sub" style="width:28%">物理性危害</th><th class="lb-sub" style="width:18%">化學性危害</th>
+      <th class="lb-sub" style="width:12%">火災危害</th><th class="lb-sub" style="width:12%">缺氧危害</th><th class="lb-sub" style="width:30%">其他</th>
+    </tr>
+    <tr>
+      <td>${labanChkList(['跌墜落', '擦、刺、扭、壓、夾、碰撞、割傷', '物體飛落', '異物入眼', '與高溫接觸', '噪音', '感電'])}</td>
+      <td>${labanChkList(['化學性燒灼傷', '化學物吸入'])}</td>
+      <td>${labanChkList(['火災', '爆炸'])}</td>
+      <td>${labanChkList(['缺氧'])}</td>
+      <td>${LB_CK} 其他：</td>
+    </tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-hd" colspan="5">※現場安全衛生措施（請勾選）</td></tr>
+    <tr>${measureHd}</tr>
+    <tr>${measureBody}</tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-hd">高風險／特殊作業項目（請勾選）</td></tr>
+    <tr><td>${labanChkList(['NA(無高風險作業)', '管路作業(含化學品/酸鹼有機排/不明管線)', '活電接近施工', '局限空間', '五公尺以上高架作業', '高風險區域動火作業', '吊掛作業', '搬運作業(400公斤以上且搬運高度150公分以上)', '一般區域動火作業', '消防中斷作業', '臨時用電作業'])}${LB_CK} 其他：</td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-hd">注意事項</td></tr>
+    <tr><td><ol class="lb-note">${notes.map(n => `<li>${appEsc(n)}</li>`).join('')}</ol></td></tr>
+  </table>`;
 }
 
 // ===================== 課程園地 =====================
