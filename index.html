@@ -2839,6 +2839,8 @@ async function renderDailyLog() {
 const DL_CONTRACTOR = '綠源科技股份有限公司';
 const DL_DRIVE_FOLDER = '0AI3S_YJ3oW_KUk9PVA';   // 公司共用硬碟：施工日誌照片資料夾
 const DL_WEATHER_OPTS = ['晴', '陰', '雨'];
+// 工別下拉清單：最常填的前 10 名（依線上日誌實際填寫頻率；機電固定第一），開表單時由 dlLogs 自動重算
+let _dlTradeTop = ['機電'];
 // ---- Google Drive 上傳（沿用登入帳號，要求 drive.file 權限） ----
 let _dlDriveTok = null;
 function dlGetDriveToken() {
@@ -4708,8 +4710,17 @@ async function dlLoadForm() {
   const items = existing && Array.isArray(existing.items) && existing.items.length ? existing.items : [{ name: '', today: '', unit: '', cum: '', hours: '' }];
   const workers = existing && Array.isArray(existing.workers) && existing.workers.length ? existing.workers : [{ trade: '', today: '', cum: '', note: '' }];
   _dlWbsNames = s.id ? dlWbsItems(s).map(x => x.name) : [];
-  // 工別建議：所有帳號過去填過的工別（存於日誌，跨帳號共享），下次可直接選
-  const tradeOpts = [...new Set((dlLogs || []).flatMap(r => Array.isArray(r.workers) ? r.workers : []).map(w => (w && w.trade) ? String(w.trade).trim() : '').filter(Boolean))].sort().map(t => `<option value="${appEsc(t)}"></option>`).join('');
+  // 工別下拉：統計所有帳號過去填過的工別頻率（經 normTrade 正規化），取最常填前 10（機電固定第一），自動學習
+  {
+    const _freq = {};
+    (dlLogs || []).forEach(r => (Array.isArray(r.workers) ? r.workers : []).forEach(w => {
+      const k = normTrade(w && w.trade);
+      if (k) _freq[k] = (_freq[k] || 0) + 1;
+    }));
+    let _ranked = Object.keys(_freq).sort((a, b) => _freq[b] - _freq[a] || a.localeCompare(b, 'zh-Hant'));
+    _ranked = ['機電', ..._ranked.filter(t => t !== '機電')];   // 機電固定第一，其餘依頻率
+    _dlTradeTop = _ranked.slice(0, 10);
+  }
   const inp = (id, val, extra = '') => `<input id="${id}" value="${appEsc(val || '')}" ${extra} style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:13px;box-sizing:border-box">`;
   const reviewerPeople = [...new Set([
     ...(typeof supervisors !== 'undefined' ? supervisors : []).filter(p => !p.left_date).map(p => p.name),
@@ -4780,7 +4791,6 @@ async function dlLoadForm() {
       </table>
       </div>
       <button onclick="dlAddRow('dl-workers', dlWorkerRowHtml({}))" class="btn-secondary" style="margin-top:8px;padding:5px 12px;font-size:12px">＋ 新增一列</button>
-      <datalist id="dl-trade-list">${tradeOpts}</datalist>
     </div>
 
     <div class="card" style="padding:16px 18px;margin-top:12px">
@@ -4863,12 +4873,40 @@ function dlWorkerRowHtml(w) {
   const td = (h) => `<td style="padding:3px 4px">${h}</td>`;
   const ip = (cls, v, ph = '', attr = '') => `<input class="${cls}" value="${appEsc(v || '')}" placeholder="${ph}" ${attr} style="width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 6px;font-size:13px;box-sizing:border-box">`;
   const recalc = `dlRecalcWorkerCum(this.closest('tr').querySelector('.dlw-today'))`;
+  // 工別：自學習下拉（最常填前10，機電固定第一）＋「其他…」自行輸入
+  const wk = normTrade(w.trade);
+  const inList = !!w.trade && _dlTradeTop.includes(wk);
+  const isOther = !!w.trade && !inList;
+  const selStyle = 'width:100%;border:1px solid var(--border);border-radius:6px;padding:5px 6px;font-size:13px;box-sizing:border-box;background:#fff';
+  const tradeCell =
+    `<select class="dlw-trade" onchange="dlTradeSel(this)" style="${selStyle}">` +
+    `<option value="">請選擇工別</option>` +
+    _dlTradeTop.map(t => `<option value="${appEsc(t)}"${inList && wk === t ? ' selected' : ''}>${appEsc(t)}</option>`).join('') +
+    `<option value="__other__"${isOther ? ' selected' : ''}>其他…（自行輸入）</option>` +
+    `</select>` +
+    `<input class="dlw-trade-other" value="${appEsc(isOther ? w.trade : '')}" placeholder="輸入工別" oninput="${recalc}" style="width:100%;margin-top:4px;border:1px solid var(--border);border-radius:6px;padding:5px 6px;font-size:13px;box-sizing:border-box;display:${isOther ? 'block' : 'none'}">`;
   return `<tr>
-    ${td(ip('dlw-trade', w.trade, '', 'list="dl-trade-list" oninput="' + recalc + '"'))}
+    ${td(tradeCell)}
     ${td(ip('dlw-today', w.today, '', 'type="number" min="0" step="1" inputmode="numeric" oninput="dlRecalcWorkerCum(this)"') + `<input type="hidden" class="dlw-cum" value="${appEsc(w.cum || '')}">`)}
     ${td(ip('dlw-note', w.note))}
     <td style="padding:3px 4px;text-align:center"><button onclick="dlDelRow(this)" style="border:none;background:none;cursor:pointer;color:var(--danger);font-size:16px">×</button></td>
   </tr>`;
+}
+// 工別下拉選「其他…」時顯示自行輸入框，並重算累計
+function dlTradeSel(sel) {
+  const tr = sel.closest('tr'); if (!tr) return;
+  const other = tr.querySelector('.dlw-trade-other');
+  if (other) {
+    if (sel.value === '__other__') { other.style.display = 'block'; other.focus(); }
+    else { other.style.display = 'none'; other.value = ''; }
+  }
+  dlRecalcWorkerCum(tr.querySelector('.dlw-today'));
+}
+// 取該列實際工別：選「其他…」時取自行輸入框的值，否則取下拉值
+function dlTradeOf(tr) {
+  const sel = tr && tr.querySelector('.dlw-trade'); if (!sel) return '';
+  if (sel.value === '__other__') { const o = tr.querySelector('.dlw-trade-other'); return o ? o.value.trim() : ''; }
+  return sel.value.trim();
 }
 // 累計人數自動累加：之前同案場同工別的最近「累計」+ 本日人數（手動改過則不覆蓋）
 function dlPriorWorkerCum(sid, trade, beforeDate) {
@@ -4885,7 +4923,7 @@ function dlRecalcWorkerCum(todayInput) {
   if (!todayInput) return;
   const tr = todayInput.closest('tr'); if (!tr) return;
   const cum = tr.querySelector('.dlw-cum'); if (!cum || cum.dataset.manual) return;
-  const trade = tr.querySelector('.dlw-trade').value.trim();
+  const trade = dlTradeOf(tr);
   const sidEl = document.getElementById('dl-site'), dateEl = document.getElementById('dl-date');
   if (!sidEl || !dateEl) return;
   const prior = dlPriorWorkerCum(Number(sidEl.value), trade, dateEl.value);
@@ -4988,7 +5026,7 @@ function dlCollect() {
     note: tr.querySelector('.dli-note') ? tr.querySelector('.dli-note').value.trim() : ''
   })).filter(x => x.name);
   const workers = [...document.querySelectorAll('#dl-workers tbody tr')].map(tr => ({
-    trade: tr.querySelector('.dlw-trade').value.trim(), today: tr.querySelector('.dlw-today').value.trim(),
+    trade: dlTradeOf(tr), today: tr.querySelector('.dlw-today').value.trim(),
     cum: tr.querySelector('.dlw-cum').value.trim(), note: tr.querySelector('.dlw-note').value.trim()
   })).filter(x => x.trade);
   // 權威重算累計＝之前日期同工項/工別的累計＋本日（不依賴填寫當下的即時重算，避免沒跨天累加）
