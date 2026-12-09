@@ -2813,8 +2813,12 @@ async function loadManpower() {
 }
 // 案場 label 與 ezteamwork 專案名不一致時的別名對照（與施工日誌分頁同一份）
 const MANPOWER_SITE_ALIASES = { '盛餘屏南': ['屏南廠'], '創奕學甲': ['學甲'], '台積電AP7': ['台積AP7'], '板橋果菜市場': ['新北果菜市場'], '中科友達': ['中科管一期'], '臺科大華夏': ['華夏校區'] };
-// 工別正規化：把「N噸吊車」（如 160噸吊車）併入「吊車」一起統計
-function normTrade(t) { return String(t || '').trim().replace(/^\d+\s*噸\s*吊車$/, '吊車'); }
+// 工別正規化：把「N噸吊車」（如 160噸吊車）併入「吊車」一起統計；並把常見別名統一（如 機電工→機電）
+const TRADE_ALIASES = { '機電工': '機電' };
+function normTrade(t) {
+  let s = String(t || '').trim().replace(/^\d+\s*噸\s*吊車$/, '吊車');
+  return TRADE_ALIASES[s] || s;
+}
 function manpowerRowsForSite(s) {
   if (!s) return [];
   return manpowerRows.filter(r => {
