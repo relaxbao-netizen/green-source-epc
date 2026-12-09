@@ -2673,7 +2673,11 @@ function updateNavBadge() {
 //              「線上工具箱會議紀錄(site_toolbox_meeting)」有沒有填來算 ○/x。
 //   ⚠️ ezTeamWork 正式停用後，把下面這行改成 'online' 即完成切換（可隨時改回 'ez' 對照）。
 //   切換後行為：當天有線上紀錄＝○、該派工卻沒填＝x、沒派工＝-，其餘邏輯（逾期/缺繳/手動改格/紅底）完全沿用。
-let DAILY_SRC = 'ez';
+// ===== ezTeamWork 停用總開關（平常 false；正式停用當天改成 true 即一次切換，其餘程式都已備好）=====
+//  false＝沿用 ezTeamWork：繳交狀況讀爬蟲 daily_log_status、工別人數讀 manpower_stats
+//  true ＝改用戰情室線上施工日誌：繳交狀況讀 site_daily_log（online 模式）、工別人數由 site_daily_log.workers 彙總
+let EZ_RETIRED = false;
+let DAILY_SRC = EZ_RETIRED ? 'online' : 'ez';
 let dailyLogRows = [];         // 繳交狀況實際使用的列（依 DAILY_SRC 決定來源）
 let dailyLogRaw = [];          // daily_log_status 原始列（永遠載入，線上模式用來繼承 id/overrides/late）
 let dailyLogYm = null;
@@ -2782,6 +2786,27 @@ function buildOnlineDailyRows() {
 let manpowerRows = [];   // { project, trade, headcount }
 async function loadManpower() {
   if (!sb) return;
+  if (EZ_RETIRED) {
+    // ezTeamWork 停用後：工別人數改由線上施工日誌 site_daily_log.workers 彙總，取代爬蟲上傳的 manpower_stats。
+    // 轉成與 manpower_stats 相同結構 [{project,trade,headcount}]，下游 manpowerRowsForSite／工別統計完全沿用。
+    // headcount 取每日 workers.today（本日人數），下游再依 normTrade 合併加總＝累計人次。
+    try {
+      const { data, error } = await sb.from('site_daily_log').select('site_id,workers');
+      const _sites = (typeof sites !== 'undefined' ? sites : []);
+      const rows = [];
+      (!error && data ? data : []).forEach(r => {
+        const s = _sites.find(x => x.id === r.site_id);
+        const proj = s ? (s.name || s.label) : '';
+        (Array.isArray(r.workers) ? r.workers : []).forEach(w => {
+          const hc = Number(w.today) || 0;
+          if (w.trade && hc) rows.push({ project: proj, trade: w.trade, headcount: hc });
+        });
+      });
+      manpowerRows = rows;
+      if (error) console.warn('site_daily_log 讀取失敗（工別人數統計）', error.message);
+    } catch (e) { manpowerRows = []; console.warn('site_daily_log 工別彙總失敗', e); }
+    return;
+  }
   const { data, error } = await sb.from('manpower_stats').select('*');
   manpowerRows = (!error && data) ? data : [];
   if (error) console.warn('manpower_stats 讀取失敗（資料表可能尚未建立）', error.message);
