@@ -906,12 +906,15 @@ body.modal-open { overflow: hidden; }
       <div style="border-top:1px solid var(--border);margin-top:2px"></div>
       <div style="cursor:pointer" onclick="showPage('laban')" title="工班進場勞安文件：選案場自動帶入、下載列印">
         <div class="card-title">工班進場勞安文件</div>
-        <div style="margin-top:4px;border-radius:10px;background:linear-gradient(135deg,#065f46,#10b981);color:#fff;display:flex;align-items:center;gap:14px;padding:16px 18px">
-          <div style="font-size:34px;line-height:1">🦺</div>
-          <div>
-            <div style="font-weight:800;font-size:15px">9 份簽署表單</div>
-            <div style="font-size:12px;opacity:.92;margin-top:2px">選案場自動帶入 · 下載列印免重打</div>
+        <div style="margin-top:6px;border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;gap:12px;padding:12px 14px;transition:box-shadow .15s,border-color .15s"
+             onmouseover="this.style.boxShadow='0 4px 14px rgba(0,0,0,.08)';this.style.borderColor='var(--accent)'"
+             onmouseout="this.style.boxShadow='none';this.style.borderColor='var(--border)'">
+          <div style="width:42px;height:42px;border-radius:10px;background:#d1fae5;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🦺</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:14px;color:var(--text,#0f172a)">9 份簽署表單</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">選案場自動帶入 · 下載列印免重打</div>
           </div>
+          <div style="color:var(--accent,#059669);font-size:20px;font-weight:700;flex-shrink:0">›</div>
         </div>
       </div>
     </div>
@@ -6113,7 +6116,7 @@ function showPage(id, btn) {
 // 範本放 勞安表單/ 資料夾；ready=true 的已可自動帶入下載，其餘陸續優化建置
 const LABAN_FORMS = [
   { no: 1, title: '承攬商每日施工前危害告知會議記錄', mode: 'print', ready: true,  fill: '日期、施工區域(地址)、工地主任' },
-  { no: 2, title: '吊掛作業前危害宣導告知資料',       ready: false },
+  { no: 2, title: '吊掛作業前危害宣導告知資料',       mode: 'print', ready: true,  fill: '工程專案名稱、施工地點(地址)、日期' },
   { no: 3, title: '營建機械作業前自主檢查檢查表',     ready: false },
   { no: 4, title: '電氣作業前安全檢查表',             ready: false },
   { no: 5, title: '協議組織會議紀錄表',               ready: false },
@@ -6166,23 +6169,18 @@ function renderLabanList() {
   if (info) {
     info.innerHTML = site
       ? `📍 <b>${appEsc(site.name || site.label)}</b>　|　地址：${appEsc(site.addr || '（未填）')}　|　工地主任：${appEsc(labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || '') || '（未填）')}`
-      : '<span style="color:var(--muted)">請先選擇案場，下載時會自動帶入該案場資訊。</span>';
+      : '<span style="color:var(--muted)">選擇案場後會自動帶入資訊；未選亦可直接檢視／下載空白表單。</span>';
   }
   const box = document.getElementById('laban-list'); if (!box) return;
   box.innerHTML = LABAN_FORMS.map(f => {
     const btn = f.ready
       ? `<button onclick="labanPrint(${f.no})" style="margin-top:10px;padding:8px 14px;font-size:13px;border:none;border-radius:8px;cursor:pointer;background:#059669;color:#fff;font-weight:700">🖨 填入並列印 / 存 PDF</button>`
       : `<button disabled style="margin-top:10px;padding:8px 14px;font-size:13px;border:1px dashed var(--border);border-radius:8px;background:#f8fafc;color:var(--muted);cursor:not-allowed">優化建置中</button>`;
-    const badge = f.ready
-      ? `<span style="font-size:11px;background:#d1fae5;color:#065f46;border-radius:10px;padding:2px 8px;font-weight:700">可自動帶入</span>`
-      : `<span style="font-size:11px;background:#f1f5f9;color:#64748b;border-radius:10px;padding:2px 8px">待優化</span>`;
     return `<div class="card" style="padding:14px 16px;display:flex;flex-direction:column">
       <div style="display:flex;align-items:flex-start;gap:8px">
         <div style="font-size:18px;font-weight:800;color:var(--accent,#059669);min-width:24px">${f.no}</div>
         <div style="flex:1">
           <div style="font-weight:700;font-size:14px;line-height:1.4">${appEsc(f.title)}</div>
-          <div style="margin-top:4px">${badge}</div>
-          ${f.fill ? `<div style="font-size:12px;color:var(--muted);margin-top:6px">帶入：${appEsc(f.fill)}</div>` : ''}
         </div>
       </div>
       ${btn}
@@ -6221,7 +6219,7 @@ async function labanDownload(no) {
 }
 
 // ---- 自製列印版（乾淨版面，填入案場資料後列印／存 PDF）----
-const LABAN_RENDER = { 1: labanForm1HTML };
+const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML };
 const LB_CK = '&#9744;';   // ☐ 空心方框
 function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
 function labanChkList(arr) { return arr.map(labanChk).join(''); }
@@ -6229,16 +6227,17 @@ function labanPrint(no) {
   const f = LABAN_FORMS.find(x => x.no === no);
   const render = LABAN_RENDER[no];
   if (!f || !render) { alert('此表單尚未建置'); return; }
-  const site = labanSelSite();
-  if (!site) { alert('請先選擇案場'); return; }
-  const dateVal = (document.getElementById('laban-date') || {}).value || new Date().toISOString().slice(0, 10);
+  const sel = labanSelSite();
+  const site = sel || { id: 0, name: '', label: '', addr: '', pm: '' };   // 未選案場→空白表單
+  const dateVal = sel ? ((document.getElementById('laban-date') || {}).value || new Date().toISOString().slice(0, 10)) : '';
   const w = window.open('', '_blank');
   if (!w) { alert('瀏覽器攔截了新視窗，請允許彈出視窗後再試'); return; }
   w.document.write(labanPrintWrap(f.title, site, dateVal, render(site, dateVal)));
   w.document.close();
 }
 function labanPrintWrap(title, site, dateVal, bodyHtml) {
-  const fname = `${title}_${site.label || site.name}_${dateVal}`;
+  const who = site.label || site.name || '空白';
+  const fname = dateVal ? `${title}_${who}_${dateVal}` : `${title}_${who}`;
   return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${appEsc(fname)}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -6261,6 +6260,8 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 .lb-noth{background:#f1f3f5;color:#374151;text-align:left;font-weight:700;padding:3px 8px;border-left:4px solid #9ca3af}
 .lb-note{font-size:12px;line-height:1.5}
 .lb-note li{margin-left:15px}
+.lb-roomy{line-height:1.7}
+.lb-roomy li{margin-bottom:3px}
 .lb-blank{min-height:22px}
 @media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}@page{size:A4;margin:12mm}}
 </style></head><body>
@@ -6347,6 +6348,72 @@ function labanForm1HTML(site, dateVal) {
   <table class="lb-sec">
     <tr><td class="lb-hd">注意事項</td></tr>
     <tr><td><ol class="lb-note">${notes.map(n => `<li>${appEsc(n)}</li>`).join('')}</ol></td></tr>
+  </table>`;
+}
+
+// 第2份：吊掛作業前危害宣導告知資料
+function labanForm2HTML(site, dateVal) {
+  const proj = appEsc(site.name || site.label || '');
+  const addr = appEsc(site.addr || '');
+  const date = appEsc(labanFmtDate(dateVal, 'slash'));
+  // 作業相關規定及防護措施（第2條帶子項「下列事項」）
+  const sub = [
+    '吊索不得有變形、斷裂及鬆脫的可能。',
+    '吊索應在吊鉤的中心、吊索所受的張力兩邊相等（索掛於吊鉤前端會產生脫落或使吊鉤變形），吊舉物上面不可載人。',
+    '吊舉物不至於震動、搖盪，使用輔助繩以防止橫向轉動。',
+    '吊舉物的高度宜比人高，離地板約二公尺。',
+    '吊舉行徑路線上無障礙物，吊舉物下方不准人員進入，嚴禁在吊掛物下方作業，吊物時勿急速下放。',
+    '吊舉物放置時，扶持吊物之人員應注意手腳應離開放置物底部以防受壓夾。',
+    '墊物是否正確地擺放，是否會在中途掉落。',
+    '環首螺絲，馬鞍環等的裝置狀態是否良好。',
+  ];
+  const main1 = '應由合格之操作人員操作且於吊掛作業前須了解吊舉物的重量和起吊升降機具的額定荷重及吊舉物的重心，物料的重心宜低，吊鉤應在重心的正上方，不可以單索吊物，以避免鋼索斷裂發生危險。';
+  const main2 = '吊掛作業時除應穿戴適當的個人保護裝備，如保護裝備、救生索之外另須注意下列事項：';
+  const rest = [
+    '起重機具作業時，作業半徑內，嚴禁非相關人員進入。',
+    '起重機具使用前應檢查鋼索、防滑舌片、過捲裝置、警報裝置、制動器、離合器及其他安全裝置是否正常；吊鉤、抓斗等吊具有無損傷。',
+    '起重作業區範圍，應以警示旗圍起，並派人監視，嚴禁他人闖入。',
+    '起重機、操作人員與吊掛作業人員須具有合格證照。（合格證應在有效期限內）',
+    '以鋼索綑綁吊掛物時，載有銳角處需用木材墊底，避免鋼索損傷。',
+    '起重機伸展腳座時，應於全伸展，需考慮地面載重及沉陷問題，避免發生不穩而傾倒。',
+  ];
+  const listHtml =
+    `<li>${appEsc(main1)}</li>` +
+    `<li>${appEsc(main2)}<ol class="lb-note lb-roomy" style="list-style:lower-latin;margin-top:6px">${sub.map(s => `<li>${appEsc(s)}</li>`).join('')}</ol></li>` +
+    rest.map(s => `<li>${appEsc(s)}</li>`).join('');
+  return `
+  <div class="lb-head">
+    <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
+    <div class="lb-title" style="flex:1">吊掛作業前危害宣導告知資料</div>
+    <div style="width:46px;flex-shrink:0"></div>
+  </div>
+  <table>
+    <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
+    <tr>
+      <td class="lb-lbl" style="height:26px">工程專案名稱</td><td class="lb-fill">${proj}</td>
+      <td class="lb-lbl">日期</td><td class="lb-fill">${date}</td>
+    </tr>
+    <tr>
+      <td class="lb-lbl" style="height:26px">承攬商</td><td class="lb-fill">綠源科技股份有限公司</td>
+      <td class="lb-lbl">施工地點</td><td class="lb-fill">${addr}</td>
+    </tr>
+    <tr><td class="lb-lbl" style="height:26px">作業項目</td><td class="lb-fill" colspan="3">吊掛作業</td></tr>
+    <tr><td class="lb-lbl" style="height:26px">相關器具</td><td class="lb-fill" colspan="3">個人防護具、起重機、鋼索、警示旗、三角錐、交管棒。</td></tr>
+    <tr><td class="lb-lbl" style="height:26px">重要危害</td><td class="lb-fill" colspan="3">一、被撞　二、衝撞　三、物體飛落　四、倒塌</td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-hd">作業相關規定及防護措施</td></tr>
+    <tr><td style="padding-top:5px;padding-bottom:5px"><ol class="lb-note lb-roomy">${listHtml}</ol></td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-lbl" style="width:18%;height:50px">被告知人</td><td></td></tr>
+  </table>
+  <table class="lb-sec">
+    <colgroup><col style="width:24%"><col style="width:26%"><col style="width:20%"><col style="width:30%"></colgroup>
+    <tr>
+      <td class="lb-lbl" style="height:50px">承攬商領班／監工宣導人</td><td></td>
+      <td class="lb-lbl">綠源宣導人</td><td></td>
+    </tr>
   </table>`;
 }
 
