@@ -6254,10 +6254,11 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 .lb-hd{background:#f3f4f6;color:#374151;font-weight:700;text-align:left;border-left:4px solid #9ca3af;padding:5px 10px}
 .lb-sub{background:#e9edf1;color:#374151;font-weight:600;text-align:center}
 .lb-fill{font-weight:400;color:#000;vertical-align:middle}
-.lb-lbl{text-align:center;background:#f1f3f5;color:#374151;vertical-align:middle}
+.lb-lbl{text-align:center;background:#f1f3f5;color:#374151;vertical-align:middle;font-weight:700}
 .lb-vlbl{writing-mode:vertical-rl;text-orientation:upright;text-align:center;letter-spacing:2px;font-weight:700;background:#e9edf1;color:#374151;white-space:nowrap;vertical-align:middle}
 .lb-ck{display:inline-block;margin:1px 8px 1px 0;font-size:12px;white-space:nowrap}
 .lb-sec{margin-top:2px}
+.lb-noth{background:#f1f3f5;color:#374151;text-align:left;font-weight:700;padding:3px 8px;border-left:4px solid #9ca3af}
 .lb-note{font-size:12px;line-height:1.5}
 .lb-note li{margin-left:15px}
 .lb-blank{min-height:22px}
@@ -6276,15 +6277,15 @@ function labanForm1HTML(site, dateVal) {
   const date = labanFmtDate(dateVal, 'slash');
   // 現場安全衛生措施 5 欄
   const COL = {
-    '個人防護具(1)': ['安全帽', '安全鞋', '安全面罩', '安全眼鏡', '安全帶', '耳塞', '電焊手套', '絕緣手套', '絕緣鞋', '防切割手套'],
-    '個人防護具(2)': ['SCBA', '防毒面具', '防塵口罩', '防護衣', '防化圍裙', '防化手套', '防化鞋'],
-    '安全防護設施(1)': ['自走車', '合梯', '爬梯', '施工架', '安全母索', '安全防護網', '護籠／護欄', '警示圍籬', '照明設備'],
-    '安全防護設施(2)': ['通風設備', '高壓電防護設備', '接地棒', '絕緣墊', '電焊防電擊裝置', 'Lockout/Tagout', '氣體偵測器', '漏電斷路器', '檢電器', '防火毯', '通訊設備', '滅火器', '氧乙炔焊防回火裝置', '其他：'],
+    '個人防護具（1）': ['安全帽', '安全鞋', '安全面罩', '安全眼鏡', '安全帶', '耳塞', '電焊手套', '絕緣手套', '絕緣鞋', '防切割手套'],
+    '個人防護具（2）': ['SCBA', '防毒面具', '防塵口罩', '防護衣', '防化圍裙', '防化手套', '防化鞋'],
+    '安全防護設施（1）': ['自走車', '合梯', '爬梯', '施工架', '安全母索', '安全防護網', '護籠／護欄', '警示圍籬', '照明設備'],
+    '安全防護設施（2）': ['通風設備', '高壓電防護設備', '接地棒', '絕緣墊', '電焊防電擊裝置', 'Lockout／Tagout', '氣體偵測器', '漏電斷路器', '檢電器', '防火毯', '通訊設備', '滅火器', '氧乙炔焊防回火裝置', '其他：'],
     '廠商教育訓練與檢查': ['勞工安衛教育訓練', '特殊作業主管', '自動檢查', '急救／搶救設備', '急救箱', '搶救設備'],
   };
   const measureHd = Object.keys(COL).map(k => `<th class="lb-sub" style="width:20%">${k}</th>`).join('');
   const measureBody = Object.keys(COL).map(k => `<td>${COL[k].map(i => `<div class="lb-ck">${LB_CK} ${appEsc(i)}</div>`).join('')}</td>`).join('');
-  const notes = ['進入工區需配戴安全帽(含帽扣)、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2M以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2M內易燃物應淨空。(若無法淨空，應使用防火毯)', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
+  const notes = ['進入工區需配戴安全帽（含帽扣）、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2M以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2M內易燃物應淨空。（若無法淨空，應使用防火毯）', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
   return `
   <div class="lb-head">
     <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
@@ -6312,10 +6313,16 @@ function labanForm1HTML(site, dateVal) {
       : `<tr>${'<td style="height:24px"></td>'.repeat(5)}</tr>`
     ).join('')}
   </table>
-  <table class="lb-sec"><tr><td class="lb-blank" style="height:58px">※監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px">(事前告知該承攬人有關其事業工作環境、危害因素及有關安全衛生規定應採取之措施。)</span></td></tr></table>
-  <table class="lb-sec"><tr><td class="lb-blank" style="height:58px">※承攬商工安／監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px">(承攬商工安／監工於作業前進行相關施工危害告知及說明應採必要之安全措施。)</span></td></tr></table>
   <table class="lb-sec">
-    <tr><td class="lb-hd" colspan="6">施工危害因素（請勾選）　${LB_CK} NA(無特殊危害)</td></tr>
+    <tr><td class="lb-noth">監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px;font-weight:400">（事前告知該承攬人有關其事業工作環境、危害因素及有關安全衛生規定應採取之措施。）</span></td></tr>
+    <tr><td class="lb-blank" style="height:30px"></td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-noth">承攬商工安／監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px;font-weight:400">（承攬商工安／監工於作業前進行相關施工危害告知及說明應採必要之安全措施。）</span></td></tr>
+    <tr><td class="lb-blank" style="height:30px"></td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-hd" colspan="6">施工危害因素（請勾選）　${LB_CK} NA（無特殊危害）</td></tr>
     <tr>
       <th class="lb-sub" style="width:28%">物理性危害</th><th class="lb-sub" style="width:18%">化學性危害</th>
       <th class="lb-sub" style="width:12%">火災危害</th><th class="lb-sub" style="width:12%">缺氧危害</th><th class="lb-sub" style="width:30%">其他</th>
@@ -6329,13 +6336,13 @@ function labanForm1HTML(site, dateVal) {
     </tr>
   </table>
   <table class="lb-sec">
-    <tr><td class="lb-hd" colspan="5">※現場安全衛生措施（請勾選）</td></tr>
+    <tr><td class="lb-hd" colspan="5">現場安全衛生措施（請勾選）</td></tr>
     <tr>${measureHd}</tr>
     <tr>${measureBody}</tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-hd">高風險／特殊作業項目（請勾選）</td></tr>
-    <tr><td>${labanChkList(['NA(無高風險作業)', '管路作業(含化學品/酸鹼有機排/不明管線)', '活電接近施工', '局限空間', '五公尺以上高架作業', '高風險區域動火作業', '吊掛作業', '搬運作業(400公斤以上且搬運高度150公分以上)', '一般區域動火作業', '消防中斷作業', '臨時用電作業'])}${LB_CK} 其他：</td></tr>
+    <tr><td>${labanChkList(['NA（無高風險作業）', '管路作業（含化學品／酸鹼有機排／不明管線）', '活電接近施工', '局限空間', '五公尺以上高架作業', '高風險區域動火作業', '吊掛作業', '搬運作業（400公斤以上且搬運高度150公分以上）', '一般區域動火作業', '消防中斷作業', '臨時用電作業'])}${LB_CK} 其他：</td></tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-hd">注意事項</td></tr>
