@@ -113,14 +113,13 @@ nav > * { flex-shrink: 0; }
 .side-bottom-row { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 16px; align-items: start; }
 .side-right-col { min-width: 0; display: flex; flex-direction: column; gap: 16px; }   /* 最右欄：證照卡＋保險卡上下疊 */
 /* 首頁底部磁磚（Bento）：週報 ｜ 快速入口 ｜ 證照(上)/保險(下) 各 1/3 */
-.bot { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-top: 16px; grid-template-areas: "weekly link cert" "weekly link ins"; align-items: start; }
+.bot { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; margin-top: 16px; grid-template-areas: "weekly link right"; align-items: start; }
 .bot .bot-weekly { grid-area: weekly; }
 .bot .bot-link { grid-area: link; }
-.bot .bot-cert { grid-area: cert; }
-.bot .bot-ins { grid-area: ins; }
-.bot .bot-laban { grid-area: laban; }
+.bot .bot-right { grid-area: right; display: flex; flex-direction: column; gap: 16px; }
 /* 底排各卡只佔內容高度，不要被拉伸填滿整欄高度造成下方留白 */
-.bot .course-entry, .bot .weekly-entry, .bot .home-cert-card, .bot .home-ins-card { align-self: start; }
+.bot .course-entry, .bot .weekly-entry { align-self: start; }
+.bot .bot-right > .card { align-self: stretch; width: 100%; }
 .entry-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .entry-mini .mini { display: block; text-decoration: none; color: inherit; cursor: pointer; min-width: 0; }
 .entry-mini .mini .card-title { font-size: 13px; margin-bottom: 0; }
@@ -919,13 +918,15 @@ body.modal-open { overflow: hidden; }
       <div class="card-title">最新工程部週報（2026/12/04）</div>
       <img class="course-cover" src="weekly/weekly-cover.jpg?v=202612041334" alt="工程部週報封面" loading="lazy" decoding="async">
     </a>
-    <div class="card home-cert-card bot-cert" style="cursor:pointer" onclick="goCertTable(event)" title="點此前往證照到期表格">
-      <div class="card-title">證照回訓提醒</div>
-      <div id="home-cert-list"></div>
-    </div>
-    <div class="card home-ins-card bot-ins" style="cursor:pointer" onclick="goInsTable(event)" title="點此前往案場保險到期表格">
-      <div class="card-title">保險到期提醒</div>
-      <div id="home-ins-list"></div>
+    <div class="bot-right">
+      <div class="card home-cert-card" style="cursor:pointer" onclick="goCertTable(event)" title="點此前往證照到期表格">
+        <div class="card-title">證照回訓提醒</div>
+        <div id="home-cert-list"></div>
+      </div>
+      <div class="card home-ins-card" style="cursor:pointer" onclick="goInsTable(event)" title="點此前往案場保險到期表格">
+        <div class="card-title">保險到期提醒</div>
+        <div id="home-ins-list"></div>
+      </div>
     </div>
   </div>
 </div>
