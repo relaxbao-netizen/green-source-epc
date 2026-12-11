@@ -6240,7 +6240,7 @@ function labanPrintWrap(title, site, dateVal, bodyHtml, opts) {
   const fname = dateVal ? `${title}_${who}_${dateVal}` : `${title}_${who}`;
   return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${appEsc(fname)}</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 body{font-family:'Microsoft JhengHei','PingFang TC',sans-serif;color:#000;background:#f1f5f9;padding:20px}
 .lb-toolbar{max-width:${pageW};margin:0 auto 14px;display:flex;gap:10px;justify-content:flex-end}
 .lb-toolbar button{padding:9px 18px;font-size:14px;border:none;border-radius:8px;cursor:pointer;font-weight:700}
@@ -6285,7 +6285,7 @@ function labanForm1HTML(site, dateVal) {
     '廠商教育訓練與檢查': ['勞工安衛教育訓練', '特殊作業主管', '自動檢查', '急救／搶救設備', '急救箱', '搶救設備'],
   };
   const measureHd = Object.keys(COL).map(k => `<th class="lb-sub" style="width:20%">${k}</th>`).join('');
-  const measureBody = Object.keys(COL).map(k => `<td>${COL[k].map(i => `<div class="lb-ck">${LB_CK} ${appEsc(i)}</div>`).join('')}</td>`).join('');
+  const measureBody = Object.keys(COL).map(k => `<td style="padding:2px 5px">${COL[k].map(i => `<div class="lb-ck" style="margin:0;font-size:11px;line-height:1.3">${LB_CK} ${appEsc(i)}</div>`).join('')}</td>`).join('');
   const notes = ['進入工區需配戴安全帽（含帽扣）、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2M以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2M內易燃物應淨空。（若無法淨空，應使用防火毯）', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
   return `
   <div class="lb-head">
@@ -6296,22 +6296,22 @@ function labanForm1HTML(site, dateVal) {
   <table>
     <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
     <tr>
-      <td class="lb-lbl" style="height:26px">廠商名稱</td><td class="lb-fill">綠源科技股份有限公司</td>
+      <td class="lb-lbl" style="height:24px">廠商名稱</td><td class="lb-fill">綠源科技股份有限公司</td>
       <td class="lb-lbl">日期</td><td class="lb-fill">${appEsc(date)}</td>
     </tr>
     <tr>
-      <td class="lb-lbl" style="height:26px">施工區域</td><td class="lb-fill">${addr}</td>
+      <td class="lb-lbl" style="height:24px">施工區域</td><td class="lb-fill">${addr}</td>
       <td class="lb-lbl">工地主任</td><td class="lb-fill">${pm}</td>
     </tr>
     <tr>
-      <td class="lb-lbl" style="height:26px">廠商記錄者</td><td></td>
+      <td class="lb-lbl" style="height:24px">廠商記錄者</td><td></td>
       <td class="lb-lbl">作業人數</td><td></td>
     </tr>
   </table>
   <table class="lb-sec">
     ${Array.from({ length: 4 }).map((_, i) => i === 0
-      ? `<tr><td class="lb-vlbl" rowspan="4" style="width:4%">工作內容</td><td rowspan="4" style="width:30%"></td><td class="lb-vlbl" rowspan="4" style="width:4%">施工人員簽名</td>${'<td style="height:24px"></td>'.repeat(5)}</tr>`
-      : `<tr>${'<td style="height:24px"></td>'.repeat(5)}</tr>`
+      ? `<tr><td class="lb-vlbl" rowspan="4" style="width:4%">工作內容</td><td rowspan="4" style="width:30%"></td><td class="lb-vlbl" rowspan="4" style="width:4%">施工人員簽名</td>${'<td style="height:21px"></td>'.repeat(5)}</tr>`
+      : `<tr>${'<td style="height:21px"></td>'.repeat(5)}</tr>`
     ).join('')}
   </table>
   <table class="lb-sec">
@@ -6347,7 +6347,7 @@ function labanForm1HTML(site, dateVal) {
   </table>
   <table class="lb-sec">
     <tr><td class="lb-hd">注意事項</td></tr>
-    <tr><td><ol class="lb-note">${notes.map(n => `<li>${appEsc(n)}</li>`).join('')}</ol></td></tr>
+    <tr><td><ol class="lb-note" style="line-height:1.2">${notes.map(n => `<li>${appEsc(n)}</li>`).join('')}</ol></td></tr>
   </table>`;
 }
 
