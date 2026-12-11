@@ -6114,7 +6114,7 @@ function showPage(id, btn) {
 const LABAN_FORMS = [
   { no: 1, title: '承攬商每日施工前危害告知會議記錄', mode: 'print', ready: true,  fill: '日期、施工區域(地址)、工地主任' },
   { no: 2, title: '吊掛作業前危害宣導告知資料',       mode: 'print', ready: true,  fill: '工程專案名稱、施工地點(地址)、日期' },
-  { no: 3, title: '營建機械作業前自主檢查檢查表',     ready: false },
+  { no: 3, title: '營建機械作業前自主檢查表',         mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查年月' },
   { no: 4, title: '電氣作業前安全檢查表',             ready: false },
   { no: 5, title: '協議組織會議紀錄表',               ready: false },
   { no: 6, title: '承攬人承攬工程安全衛生管理承諾書', ready: false },
@@ -6217,7 +6217,7 @@ async function labanDownload(no) {
 }
 
 // ---- 自製列印版（乾淨版面，填入案場資料後列印／存 PDF）----
-const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML };
+const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML };
 const LB_CK = '&#9744;';   // ☐ 空心方框
 function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
 function labanChkList(arr) { return arr.map(labanChk).join(''); }
@@ -6230,20 +6230,22 @@ function labanPrint(no) {
   const dateVal = sel ? ((document.getElementById('laban-date') || {}).value || new Date().toISOString().slice(0, 10)) : '';
   const w = window.open('', '_blank');
   if (!w) { alert('瀏覽器攔截了新視窗，請允許彈出視窗後再試'); return; }
-  w.document.write(labanPrintWrap(f.title, site, dateVal, render(site, dateVal)));
+  w.document.write(labanPrintWrap(f.title, site, dateVal, render(site, dateVal), { landscape: f.landscape }));
   w.document.close();
 }
-function labanPrintWrap(title, site, dateVal, bodyHtml) {
+function labanPrintWrap(title, site, dateVal, bodyHtml, opts) {
+  const land = !!(opts && opts.landscape);
+  const pageW = land ? '1123px' : '794px';   // A4 橫向 ≈1123px / 直向 ≈794px
   const who = site.label || site.name || '空白';
   const fname = dateVal ? `${title}_${who}_${dateVal}` : `${title}_${who}`;
   return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${appEsc(fname)}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Microsoft JhengHei','PingFang TC',sans-serif;color:#000;background:#f1f5f9;padding:20px}
-.lb-toolbar{max-width:794px;margin:0 auto 14px;display:flex;gap:10px;justify-content:flex-end}
+.lb-toolbar{max-width:${pageW};margin:0 auto 14px;display:flex;gap:10px;justify-content:flex-end}
 .lb-toolbar button{padding:9px 18px;font-size:14px;border:none;border-radius:8px;cursor:pointer;font-weight:700}
 .lb-print{background:#059669;color:#fff}.lb-close{background:#e2e8f0;color:#334155}
-.lb-page{max-width:794px;margin:0 auto;background:#fff;padding:16px 26px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.lb-page{max-width:${pageW};margin:0 auto;background:#fff;padding:16px 26px;box-shadow:0 2px 12px rgba(0,0,0,.12)}
 .lb-head{display:flex;align-items:center;gap:12px;margin:0 0 7px;border-bottom:3px solid #9ca3af;padding-bottom:5px}
 .lb-title{text-align:center;font-size:22px;font-weight:700;color:#374151}
 table{width:100%;border-collapse:collapse}
@@ -6261,7 +6263,7 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 .lb-roomy{line-height:1.7}
 .lb-roomy li{margin-bottom:3px}
 .lb-blank{min-height:22px}
-@media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}@page{size:A4;margin:12mm}}
+@media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}@page{size:A4 ${land ? 'landscape' : ''};margin:${land ? '8mm' : '12mm'}}}
 </style></head><body>
 <div class="lb-toolbar">
   <button class="lb-print" onclick="window.print()">🖨 列印 / 存 PDF</button>
@@ -6412,6 +6414,59 @@ function labanForm2HTML(site, dateVal) {
       <td class="lb-lbl" style="height:50px">承攬商領班／監工宣導人</td><td></td>
       <td class="lb-lbl">綠源宣導人</td><td></td>
     </tr>
+  </table>`;
+}
+// 第 3 份：營建機械作業前自主檢查表（月檢表，橫向 A4；日期 1~31 × 檢查項目）
+function labanForm3HTML(site, dateVal) {
+  const proj = appEsc(site.name || site.label || '');
+  const parts = dateVal ? String(dateVal).split(/[-/]/).map(Number) : [];
+  const ym = (parts[0] && parts[1]) ? `${parts[0]}年${parts[1]}月` : '　　　年　　月';
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const items = [
+    '1.作業範圍應設置警示措施或圈圍或派員管制，於道路側作業時應設指揮管制人員。',
+    '2.無漏油之情形，油壓裝置正常。',
+    '3.倒車警示蜂鳴器或警示燈之功能是否正常。',
+    '4.鄰近電線線路作業是否設置專責監視人員或警示牌或護圍等。',
+  ];
+  const dayHead = days.map(d => `<th class="lb-sub" style="padding:3px 0;font-size:10px">${d}</th>`).join('');
+  const emptyCells = '<td style="padding:0"></td>'.repeat(31);
+  const itemRows = items.map(it =>
+    `<tr><td style="text-align:left;font-size:11px;padding:4px 6px;line-height:1.3">${appEsc(it)}</td>${emptyCells}</tr>`
+  ).join('');
+  const dayCols = days.map(() => '<col style="width:2.6%">').join('');
+  return `
+  <div class="lb-head">
+    <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
+    <div class="lb-title" style="flex:1">營建機械作業前自主檢查表</div>
+    <div style="width:46px;flex-shrink:0"></div>
+  </div>
+  <table>
+    <colgroup><col style="width:15%"><col style="width:40%"><col style="width:15%"><col style="width:30%"></colgroup>
+    <tr>
+      <td class="lb-lbl" style="height:26px">工程專案名稱</td><td class="lb-fill" colspan="3">${proj}</td>
+    </tr>
+    <tr>
+      <td class="lb-lbl" style="height:26px">承攬商</td><td class="lb-fill">綠源科技股份有限公司</td>
+      <td class="lb-lbl">檢查年月</td><td class="lb-fill">${ym}</td>
+    </tr>
+    <tr>
+      <td class="lb-lbl" style="height:26px;white-space:nowrap">營建機械種類</td>
+      <td class="lb-fill" style="font-size:11px;white-space:nowrap">${LB_CK} 打樁機　${LB_CK} 挖土機　${LB_CK} 鑽掘機　${LB_CK} 推土機　${LB_CK} 壓路機</td>
+      <td class="lb-lbl">編號</td><td class="lb-fill"></td>
+    </tr>
+  </table>
+  <table class="lb-sec" style="table-layout:fixed">
+    <colgroup><col style="width:19.4%">${dayCols}</colgroup>
+    <tr><th class="lb-sub" style="text-align:left;padding:3px 6px">檢查項目＼日期</th>${dayHead}</tr>
+    ${itemRows}
+    <tr><td style="text-align:left;font-weight:700;padding:4px 6px">處置說明</td>${emptyCells}</tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-note" style="padding:6px 8px;text-align:left"><div style="display:flex;align-items:flex-start"><span style="flex-shrink:0">※說明：</span><div><div>1.○：表示「是」；×：表示「否」；─：表示無該檢查項目。<span style="color:#dc2626">若有不安全狀況，應修復至符合正常性能始可使用。</span></div><div style="color:#dc2626">2.同一台營建機械填一張表單，不得共同使用同一張表單。</div></div></div></td></tr>
+  </table>
+  <table class="lb-sec">
+    <colgroup><col style="width:18%"><col style="width:82%"></colgroup>
+    <tr><td class="lb-lbl" style="height:42px">操作者簽名</td><td></td></tr>
   </table>`;
 }
 
