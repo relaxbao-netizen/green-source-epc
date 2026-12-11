@@ -6115,7 +6115,7 @@ const LABAN_FORMS = [
   { no: 1, title: '承攬商每日施工前危害告知會議記錄', mode: 'print', ready: true,  fill: '日期、施工區域(地址)、工地主任' },
   { no: 2, title: '吊掛作業前危害宣導告知資料',       mode: 'print', ready: true,  fill: '工程專案名稱、施工地點(地址)、日期' },
   { no: 3, title: '營建機械作業前自主檢查表',         mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查年月' },
-  { no: 4, title: '電氣作業前安全檢查表',             ready: false },
+  { no: 4, title: '電氣作業前安全檢查表',             mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查月份' },
   { no: 5, title: '協議組織會議紀錄表',               ready: false },
   { no: 6, title: '承攬人承攬工程安全衛生管理承諾書', ready: false },
   { no: 7, title: '勞工安全紀律承諾書',               ready: false },
@@ -6217,7 +6217,7 @@ async function labanDownload(no) {
 }
 
 // ---- 自製列印版（乾淨版面，填入案場資料後列印／存 PDF）----
-const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML };
+const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML };
 const LB_CK = '&#9744;';   // ☐ 空心方框
 function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
 function labanChkList(arr) { return arr.map(labanChk).join(''); }
@@ -6467,6 +6467,53 @@ function labanForm3HTML(site, dateVal) {
   <table class="lb-sec">
     <colgroup><col style="width:18%"><col style="width:82%"></colgroup>
     <tr><td class="lb-lbl" style="height:42px">操作者簽名</td><td></td></tr>
+  </table>`;
+}
+// 第 4 份：電氣作業前安全檢查表（月檢表，橫向 A4；日期 1~31 × 檢點項目）
+function labanForm4HTML(site, dateVal) {
+  const proj = appEsc(site.name || site.label || '');
+  const parts = dateVal ? String(dateVal).split(/[-/]/).map(Number) : [];
+  const ym = (parts[0] && parts[1]) ? `${parts[0]}年${parts[1]}月` : '　　　年　　月';
+  const days = Array.from({ length: 31 }, (_, i) => i + 1);
+  const items = [
+    '1.電氣作業人員是否戴用防護具（絕緣性安全鞋、絕緣手套等）及活線作業器具。',
+    '2.工地周圍有高壓線路通過時，施工前應裝設絕緣護套並作警告標示。',
+    '3.近接高壓電路作業是否有派員監視。',
+    '4.活線作業前是否告知勞工並派專人指揮。',
+    '5.臨時用電設備應於各該電路設置高速型漏電斷路器並應保持功能正常（額定感度電流30mA，跳脫時間0.1秒以內）。',
+    '6.分電盤應常保持關閉，並設立警示標語。',
+  ];
+  const dayHead = days.map(d => `<th class="lb-sub" style="padding:3px 0;font-size:10px">${d}</th>`).join('');
+  const emptyCells = '<td style="padding:0"></td>'.repeat(31);
+  const itemRows = items.map(it =>
+    `<tr><td style="text-align:left;font-size:10.5px;padding:3px 6px;line-height:1.25">${appEsc(it)}</td>${emptyCells}</tr>`
+  ).join('');
+  const dayCols = days.map(() => '<col style="width:2.5%">').join('');
+  return `
+  <div class="lb-head">
+    <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
+    <div class="lb-title" style="flex:1">電氣作業前安全檢查表</div>
+    <div style="width:46px;flex-shrink:0"></div>
+  </div>
+  <table>
+    <colgroup><col style="width:15%"><col style="width:40%"><col style="width:15%"><col style="width:30%"></colgroup>
+    <tr>
+      <td class="lb-lbl" style="height:26px">工程專案名稱</td><td class="lb-fill" colspan="3">${proj}</td>
+    </tr>
+    <tr>
+      <td class="lb-lbl" style="height:26px">承攬商</td><td class="lb-fill">綠源科技股份有限公司</td>
+      <td class="lb-lbl">檢查月份</td><td class="lb-fill">${ym}</td>
+    </tr>
+  </table>
+  <table class="lb-sec" style="table-layout:fixed">
+    <colgroup><col style="width:22.5%">${dayCols}</colgroup>
+    <tr><th class="lb-sub" style="text-align:left;padding:3px 6px">檢點項目＼檢查日期</th>${dayHead}</tr>
+    ${itemRows}
+    <tr><td class="lb-lbl" style="text-align:left;padding:3px 6px;height:30px;white-space:nowrap">檢查（承攬商）人員</td>${emptyCells}</tr>
+    <tr><td class="lb-lbl" style="text-align:left;padding:3px 6px;height:30px;white-space:nowrap">檢查異常說明及處理情形</td>${emptyCells}</tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-note" style="padding:6px 8px;text-align:left"><div style="display:flex;align-items:flex-start"><span style="flex-shrink:0">備註：</span><div><div>1.檢查結果，良好者打「V」，無該項者打「／」，不良者打「X」並在「檢查異常說明及處理情形」欄註明。</div><div>2.依據「職業安全衛生管理辦法」第五十六條規定，實施檢查時，如發現對勞工有危害之虞時，應即報告主管；<span style="color:#dc2626">如發現異常時，應立即檢修即採取必要措施</span>。</div></div></div></td></tr>
   </table>`;
 }
 
