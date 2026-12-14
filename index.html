@@ -6117,7 +6117,7 @@ const LABAN_FORMS = [
   { no: 3, title: '營建機械作業前自主檢查表',         mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查年月' },
   { no: 4, title: '電氣作業前安全檢查表',             mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查月份' },
   { no: 5, title: '協議組織會議紀錄表',               mode: 'print', ready: true,  fill: '工程名稱、工作地點、會議日期' },
-  { no: 6, title: '承攬人承攬工程安全衛生管理承諾書', ready: false },
+  { no: 6, title: '承攬人承攬工程安全衛生管理承諾書', mode: 'print', ready: true,  fill: '工程名稱、工程地點' },
   { no: 7, title: '勞工安全紀律承諾書',               ready: false },
   { no: 8, title: '安全衛生工作守則',                 ready: false },
   { no: 9, title: '統包工程 施工人員名冊',            ready: false },
@@ -6217,7 +6217,7 @@ async function labanDownload(no) {
 }
 
 // ---- 自製列印版（乾淨版面，填入案場資料後列印／存 PDF）----
-const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML, 5: labanForm5HTML };
+const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML, 5: labanForm5HTML, 6: labanForm6HTML };
 const LB_CK = '&#9744;';   // ☐ 空心方框
 function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
 function labanChkList(arr) { return arr.map(labanChk).join(''); }
@@ -6597,6 +6597,46 @@ function labanForm5HTML(site, dateVal) {
       </div>
     </div>
   </div>`;
+}
+
+// 第6份：承攬人承攬工程安全衛生管理承諾書（單頁直式，格式比照前幾份：logo頁首＋灰底標籤表格）
+function labanForm6HTML(site, dateVal) {
+  const proj = appEsc(site.name || site.label || '');
+  const addr = appEsc(site.addr || '');
+  const item = (n, txt) => `<div style="display:flex;margin-top:5px"><span style="flex-shrink:0;white-space:nowrap">（${n}）</span><div style="flex:1;padding-left:8px">${txt}</div></div>`;
+  const sig = (lbl, tail) => `<div style="margin-top:8px"><span style="display:inline-block;width:5.5em;text-align:justify;text-align-last:justify">${lbl}</span>：<span style="display:inline-block;min-width:230px;border-bottom:1px solid #555">&nbsp;</span>${tail ? '　' + tail : ''}</div>`;
+  return `
+  <div class="lb-head">
+    <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
+    <div class="lb-title" style="flex:1">承攬人承攬工程安全衛生管理承諾書</div>
+    <div style="width:46px;flex-shrink:0"></div>
+  </div>
+  <table>
+    <tr><td class="lb-lbl" style="width:16%;height:32px">工程名稱</td><td class="lb-fill">${proj}</td></tr>
+    <tr><td class="lb-lbl" style="height:32px">工程地點</td><td class="lb-fill">${addr}</td></tr>
+    <tr><td class="lb-lbl" style="height:32px">施工期間</td><td class="lb-fill">＿＿＿年＿＿月＿＿日起至＿＿＿年＿＿月＿＿日止</td></tr>
+    <tr><td class="lb-lbl" style="height:32px">法令依據</td><td class="lb-fill">依職業安全衛生法第25、26、27、28條規定</td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-noth">承諾內容</td></tr>
+    <tr><td style="text-align:left;padding:9px 14px;font-size:13px;line-height:1.95">
+      ${item('一', '本公司承諾遵守職業安全衛生法、職業安全衛生施行細則、職業安全衛生設施規則、營造安全衛生設施標準及其他有關法令、規章、守則等規定。')}
+      ${item('二', '貴公司安全衛生工作守則、管理辦法及有關本公司承攬之作業須知項目，本公司完全了解並督導施工人員遵行。')}
+      ${item('三', '依職業安全衛生法第25條規定，本公司在承攬期間，就承攬部分應負責公司安衛法定責任，在本工程施工期間未滿前，本公司如有管理人員離職無法繼續執行安全衛生管理工作時，本人負責主動以書面通知貴公司，並依法立即將接替之管理人員以書面補送貴公司。')}
+      ${item('四', '在本工程如本公司依合約或經貴公司同意將工程再轉而至下包時，對再承攬人及所僱用職業安全衛生管理人員在施工期間，本公司應要求其確實遵守前項之規定，並經常與本公司工程施工主辦單位有關人員、及職業安全衛生管理人員密切保持聯繫。')}
+      ${item('五', '上列各項經貴公司說明本人等已了解無誤，本公司除依規定確實做好各項職業安全衛生工作外並自願負擔一切法定責任。')}
+    </td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td style="text-align:left;padding:12px 16px;font-size:13px;line-height:2">
+      此　致<br>綠源科技股份有限公司<br>立承諾書人
+      ${sig('承攬人名稱', '（公司章用印）')}
+      ${sig('負責人', '（簽名或用印）　（同簽訂合約方式）')}
+      ${sig('地址', '')}
+      ${sig('電話', '')}
+      <div style="text-align:center;margin-top:26px">中華民國　　　年　　　月　　　日</div>
+    </td></tr>
+  </table>`;
 }
 
 // ===================== 課程園地 =====================
