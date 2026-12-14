@@ -6658,14 +6658,15 @@ function labanForm7HTML(site, dateVal) {
     '工作時我絕不飲用含有酒精性之飲料或酒類',
     '施工期間我絕對遵守貴公司所要求之勞工安全衛生規定、各項安全作業標準規定及勞工安全衛生法等相關規定，謹守工安規定紀律，謹慎工作，隨時注意工作環境之危害因素，並採取相關防範措施，以維護本身之工作安全，及共同作業人員之安全，以免發生危害。'
   ];
+  const dot = t => /[。．.]$/.test(t) ? t : t + '。';   // 每項結尾統一補句點
   const pen1 = '經現場查證屬實，第一次違反者罰鍰三千元，第二次違反者驅逐出場，不許再進場施工';
   const pen2 = '經現場查證屬實，立即驅逐出場，不許再進場施工';
-  const cell = (n, txt) => `<td style="text-align:left;vertical-align:top;padding:4px 6px"><div style="display:flex"><span style="flex-shrink:0;white-space:nowrap">${n}.</span><div style="flex:1;padding-left:2px">${appEsc(txt)}</div></div></td>`;
+  const cell = (n, txt) => `<td style="text-align:left;vertical-align:top;padding:4px 6px"><div style="display:flex"><span style="flex-shrink:0;width:2.1em">${n}.</span><div style="flex:1">${appEsc(dot(txt))}</div></div></td>`;
   let rows = '';
   items.forEach((t, i) => {
     const n = i + 1;
-    if (n === 1)       rows += `<tr>${cell(n, t)}<td rowspan="12" style="text-align:left;vertical-align:top;padding:4px 8px">${appEsc(pen1)}</td></tr>`;
-    else if (n === 13) rows += `<tr>${cell(n, t)}<td rowspan="3" style="text-align:left;vertical-align:top;padding:4px 8px">${appEsc(pen2)}</td></tr>`;
+    if (n === 1)       rows += `<tr>${cell(n, t)}<td rowspan="12" style="text-align:left;vertical-align:top;padding:4px 8px">${appEsc(dot(pen1))}</td></tr>`;
+    else if (n === 13) rows += `<tr>${cell(n, t)}<td rowspan="3" style="text-align:left;vertical-align:top;padding:4px 8px">${appEsc(dot(pen2))}</td></tr>`;
     else              rows += `<tr>${cell(n, t)}</tr>`;
   });
   return `
@@ -6685,7 +6686,7 @@ function labanForm7HTML(site, dateVal) {
       <td class="lb-lbl">承諾日期</td><td class="lb-fill" colspan="3">${labanFmtDate(dateVal, 'slash')}</td>
     </tr>
   </table>
-  <table class="lb-sec"><tr><td style="text-align:left;padding:6px 8px;font-weight:700">本人承諾遵守下列事項，若有違反，依規定辦理，絕無異議</td></tr></table>
+  <table class="lb-sec"><tr><td style="text-align:left;padding:6px 8px;font-weight:700">本人承諾遵守下列事項，若有違反，依規定辦理，絕無異議。</td></tr></table>
   <table class="lb-sec" style="table-layout:fixed">
     <colgroup><col style="width:76%"><col style="width:24%"></colgroup>
     <tr><td class="lb-lbl">承諾事項</td><td class="lb-lbl">違反時之處理</td></tr>
