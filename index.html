@@ -6118,7 +6118,7 @@ const LABAN_FORMS = [
   { no: 4, title: '電氣作業前安全檢查表',             mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查月份' },
   { no: 5, title: '協議組織會議紀錄表',               mode: 'print', ready: true,  fill: '工程名稱、工作地點、會議日期' },
   { no: 6, title: '承攬人承攬工程安全衛生管理承諾書', mode: 'print', ready: true,  fill: '工程名稱、工程地點' },
-  { no: 7, title: '勞工安全紀律承諾書',               ready: false },
+  { no: 7, title: '勞工安全紀律承諾書',               mode: 'print', ready: true,  fill: '由承諾人（勞工）現場填寫簽章' },
   { no: 8, title: '安全衛生工作守則',                 ready: false },
   { no: 9, title: '統包工程 施工人員名冊',            ready: false },
 ];
@@ -6217,7 +6217,7 @@ async function labanDownload(no) {
 }
 
 // ---- 自製列印版（乾淨版面，填入案場資料後列印／存 PDF）----
-const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML, 5: labanForm5HTML, 6: labanForm6HTML };
+const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML, 5: labanForm5HTML, 6: labanForm6HTML, 7: labanForm7HTML };
 const LB_CK = '&#9744;';   // ☐ 空心方框
 function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
 function labanChkList(arr) { return arr.map(labanChk).join(''); }
@@ -6420,7 +6420,7 @@ function labanForm2HTML(site, dateVal) {
 function labanForm3HTML(site, dateVal) {
   const proj = appEsc(site.name || site.label || '');
   const parts = dateVal ? String(dateVal).split(/[-/]/).map(Number) : [];
-  const ym = (parts[0] && parts[1]) ? `${parts[0]}年${parts[1]}月` : '　　　年　　月';
+  const ym = (parts[0] && parts[1]) ? `${parts[0]}/${String(parts[1]).padStart(2, '0')}` : '';
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
   const items = [
     '1.作業範圍應設置警示措施或圈圍或派員管制，於道路側作業時應設指揮管制人員。',
@@ -6473,7 +6473,7 @@ function labanForm3HTML(site, dateVal) {
 function labanForm4HTML(site, dateVal) {
   const proj = appEsc(site.name || site.label || '');
   const parts = dateVal ? String(dateVal).split(/[-/]/).map(Number) : [];
-  const ym = (parts[0] && parts[1]) ? `${parts[0]}年${parts[1]}月` : '　　　年　　月';
+  const ym = (parts[0] && parts[1]) ? `${parts[0]}/${String(parts[1]).padStart(2, '0')}` : '';
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
   const items = [
     '1.電氣作業人員是否戴用防護具（絕緣性安全鞋、絕緣手套等）及活線作業器具。',
@@ -6637,6 +6637,64 @@ function labanForm6HTML(site, dateVal) {
       <div style="text-align:center;margin-top:26px">中華民國　　　年　　　月　　　日</div>
     </td></tr>
   </table>`;
+}
+
+// 第7份：勞工安全紀律承諾書（單頁直式，格式比照前幾份：logo頁首＋灰底標籤表格；由勞工現場填寫簽章）
+function labanForm7HTML(site, dateVal) {
+  const items = [
+    '在工作場所內除休息區以外，我會戴好安全帽、扣好頤帶',
+    '我會遵照識別證管制區規定，在我的作業範圍內作業，未經報備，決不到其他管制區',
+    '在高處作業時，我會將我的安全帶扣在固定位置上',
+    '未經主管許可，我決不跨越護欄及警示帶',
+    '我絕不攜帶高度兩公尺以上的合梯進場工作',
+    '在施工架上作業時，我絕不使用梯子、合梯或踏凳等從事作業',
+    '我會將用電設備接在規定的電源插座上，絕不私自亂接，並定期維修電氣設備',
+    '電銲時，我決不私自調整電銲機設備開關',
+    '未經主管許可，我絕不接近吊車吊舉範圍及作業車輛、機具作業半徑',
+    '我會遵照施工機具設備上標示牌所示的安全事項辦理',
+    '我不在易燃（爆）物的儲存區範圍內吸煙，不在作業場所吸煙',
+    '我絕對從規定之出入口進出',
+    '未經主管許可，我絕不拆除護欄、護蓋、安全網、安全母索、警示帶、施工架踏板、漏電斷路器、自動電擊防止裝置等安全防護裝置或使其失去功能',
+    '工作時我絕不飲用含有酒精性之飲料或酒類',
+    '施工期間我絕對遵守貴公司所要求之勞工安全衛生規定、各項安全作業標準規定及勞工安全衛生法等相關規定，謹守工安規定紀律，謹慎工作，隨時注意工作環境之危害因素，並採取相關防範措施，以維護本身之工作安全，及共同作業人員之安全，以免發生危害。'
+  ];
+  const pen1 = '經現場查證屬實，第一次違反者罰鍰三千元，第二次違反者驅逐出場，不許再進場施工';
+  const pen2 = '經現場查證屬實，立即驅逐出場，不許再進場施工';
+  const cell = (n, txt) => `<td style="text-align:left;vertical-align:top;padding:4px 6px"><div style="display:flex"><span style="flex-shrink:0;white-space:nowrap">${n}.</span><div style="flex:1;padding-left:2px">${appEsc(txt)}</div></div></td>`;
+  let rows = '';
+  items.forEach((t, i) => {
+    const n = i + 1;
+    if (n === 1)       rows += `<tr>${cell(n, t)}<td rowspan="12" style="text-align:left;vertical-align:top;padding:4px 8px">${appEsc(pen1)}</td></tr>`;
+    else if (n === 13) rows += `<tr>${cell(n, t)}<td rowspan="3" style="text-align:left;vertical-align:top;padding:4px 8px">${appEsc(pen2)}</td></tr>`;
+    else              rows += `<tr>${cell(n, t)}</tr>`;
+  });
+  return `
+  <div class="lb-head">
+    <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
+    <div class="lb-title" style="flex:1">勞工安全紀律承諾書</div>
+    <div style="width:46px;flex-shrink:0"></div>
+  </div>
+  <table>
+    <tr>
+      <td class="lb-lbl" style="width:13%;height:30px">公司名稱</td><td class="lb-fill" style="width:24%"></td>
+      <td class="lb-lbl" style="width:9%">職稱</td><td class="lb-fill" style="width:17%"></td>
+      <td class="lb-lbl" style="width:13%">承諾人姓名</td><td class="lb-fill"></td>
+    </tr>
+    <tr>
+      <td class="lb-lbl" style="height:30px">身分證字號</td><td class="lb-fill"></td>
+      <td class="lb-lbl">承諾日期</td><td class="lb-fill" colspan="3">${labanFmtDate(dateVal, 'slash')}</td>
+    </tr>
+  </table>
+  <table class="lb-sec"><tr><td style="text-align:left;padding:6px 8px;font-weight:700">本人承諾遵守下列事項，若有違反，依規定辦理，絕無異議</td></tr></table>
+  <table class="lb-sec" style="table-layout:fixed">
+    <colgroup><col style="width:76%"><col style="width:24%"></colgroup>
+    <tr><td class="lb-lbl">承諾事項</td><td class="lb-lbl">違反時之處理</td></tr>
+    ${rows}
+  </table>
+  <table class="lb-sec"><tr><td style="text-align:left;padding:10px 14px;font-size:13px">
+    此　致　綠源科技股份有限公司
+    <div style="text-align:right;margin-top:16px">承諾人簽章：<span style="display:inline-block;min-width:220px;border-bottom:1px solid #555">&nbsp;</span></div>
+  </td></tr></table>`;
 }
 
 // ===================== 課程園地 =====================
