@@ -6286,7 +6286,7 @@ function labanForm1HTML(site, dateVal) {
   };
   const measureHd = Object.keys(COL).map(k => `<th class="lb-sub" style="width:20%">${k}</th>`).join('');
   const measureBody = Object.keys(COL).map(k => `<td style="padding:2px 5px">${COL[k].map(i => `<span class="lb-ck" style="display:inline-block;margin:0 12px 2px 0;line-height:1.4;white-space:nowrap">${LB_CK} ${appEsc(i)}</span>`).join('')}</td>`).join('');
-  const notes = ['進入工區需配戴安全帽（含帽扣）、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2M以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2M內易燃物應淨空。（若無法淨空，應使用防火毯）', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
+  const notes = ['進入工區需配戴安全帽（含帽扣）、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2公尺以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2公尺內易燃物應淨空。（若無法淨空，應使用防火毯）', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
   return `
   <div class="lb-head">
     <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
@@ -6432,8 +6432,8 @@ function labanForm3HTML(site, dateVal) {
   const emptyCells = '<td style="padding:0"></td>'.repeat(31);
   const itemRows = items.map(it => {
     const m = it.match(/^(\d+\.)([\s\S]*)$/);
-    const body = m ? `<div style="display:flex"><span style="flex-shrink:0">${m[1]}</span><div style="flex:1">${appEsc(m[2])}</div></div>` : appEsc(it);
-    return `<tr><td style="text-align:left;font-size:11px;padding:4px 6px;line-height:1.3">${body}</td>${emptyCells}</tr>`;
+    const body = m ? `<div style="display:flex;gap:4px"><span style="flex-shrink:0">${m[1]}</span><div style="flex:1">${appEsc(m[2])}</div></div>` : appEsc(it);
+    return `<tr><td style="text-align:left;font-size:12px;padding:4px 6px;line-height:1.3">${body}</td>${emptyCells}</tr>`;
   }).join('');
   const dayCols = days.map(() => '<col style="width:2.6%">').join('');
   return `
@@ -6453,13 +6453,13 @@ function labanForm3HTML(site, dateVal) {
     </tr>
     <tr>
       <td class="lb-lbl" style="height:26px;white-space:nowrap">營建機械種類</td>
-      <td class="lb-fill" style="font-size:11px;white-space:nowrap">${LB_CK} 打樁機　${LB_CK} 挖土機　${LB_CK} 鑽掘機　${LB_CK} 推土機　${LB_CK} 壓路機</td>
+      <td class="lb-fill" style="white-space:nowrap">${LB_CK} 打樁機　${LB_CK} 挖土機　${LB_CK} 鑽掘機　${LB_CK} 推土機　${LB_CK} 壓路機</td>
       <td class="lb-lbl">編號</td><td class="lb-fill"></td>
     </tr>
   </table>
   <table class="lb-sec" style="table-layout:fixed">
     <colgroup><col style="width:19.4%">${dayCols}</colgroup>
-    <tr><th class="lb-sub" style="text-align:left;padding:3px 6px">檢查項目＼日期</th>${dayHead}</tr>
+    <tr><th class="lb-sub" style="text-align:center;padding:3px 6px">檢查項目＼日期</th>${dayHead}</tr>
     ${itemRows}
     <tr><td style="text-align:left;font-weight:700;padding:4px 6px">處置說明</td>${emptyCells}</tr>
   </table>
@@ -6489,8 +6489,8 @@ function labanForm4HTML(site, dateVal) {
   const emptyCells = '<td style="padding:0"></td>'.repeat(31);
   const itemRows = items.map(it => {
     const m = it.match(/^(\d+\.)([\s\S]*)$/);
-    const body = m ? `<div style="display:flex"><span style="flex-shrink:0">${m[1]}</span><div style="flex:1">${appEsc(m[2])}</div></div>` : appEsc(it);
-    return `<tr><td style="text-align:left;font-size:10.5px;padding:3px 6px;line-height:1.25">${body}</td>${emptyCells}</tr>`;
+    const body = m ? `<div style="display:flex;gap:4px"><span style="flex-shrink:0">${m[1]}</span><div style="flex:1">${appEsc(m[2])}</div></div>` : appEsc(it);
+    return `<tr><td style="text-align:left;font-size:12px;padding:3px 6px;line-height:1.3">${body}</td>${emptyCells}</tr>`;
   }).join('');
   const dayCols = days.map(() => '<col style="width:2.5%">').join('');
   return `
