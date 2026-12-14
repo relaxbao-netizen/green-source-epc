@@ -6116,7 +6116,7 @@ const LABAN_FORMS = [
   { no: 2, title: '吊掛作業前危害宣導告知資料',       mode: 'print', ready: true,  fill: '工程專案名稱、施工地點(地址)、日期' },
   { no: 3, title: '營建機械作業前自主檢查表',         mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查年月' },
   { no: 4, title: '電氣作業前安全檢查表',             mode: 'print', ready: true,  landscape: true, fill: '工程專案名稱、檢查月份' },
-  { no: 5, title: '協議組織會議紀錄表',               ready: false },
+  { no: 5, title: '協議組織會議紀錄表',               mode: 'print', ready: true,  fill: '工程名稱、工作地點、會議日期' },
   { no: 6, title: '承攬人承攬工程安全衛生管理承諾書', ready: false },
   { no: 7, title: '勞工安全紀律承諾書',               ready: false },
   { no: 8, title: '安全衛生工作守則',                 ready: false },
@@ -6217,7 +6217,7 @@ async function labanDownload(no) {
 }
 
 // ---- 自製列印版（乾淨版面，填入案場資料後列印／存 PDF）----
-const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML };
+const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML, 5: labanForm5HTML };
 const LB_CK = '&#9744;';   // ☐ 空心方框
 function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
 function labanChkList(arr) { return arr.map(labanChk).join(''); }
@@ -6462,7 +6462,7 @@ function labanForm3HTML(site, dateVal) {
     <tr><td style="text-align:left;font-weight:700;padding:4px 6px">處置說明</td>${emptyCells}</tr>
   </table>
   <table class="lb-sec">
-    <tr><td class="lb-note" style="padding:6px 8px;text-align:left"><div style="display:flex;align-items:flex-start"><span style="flex-shrink:0">※說明：</span><div><div>1. 檢查結果：良好打「○」，無該項打「─」，不良打「X」。<span style="color:#dc2626">若有不安全狀況，應修復至符合正常性能始可使用。</span></div><div style="color:#dc2626">2. 同一台營建機械填一張表單，不得共同使用同一張表單。</div></div></div></td></tr>
+    <tr><td class="lb-note" style="padding:6px 8px;text-align:left"><div style="display:flex;align-items:flex-start"><span style="flex-shrink:0">※ 說明：</span><div><div>1. 檢查結果：良好打「○」，無該項打「─」，不良打「X」。<span style="color:#dc2626">若有不安全狀況，應修復至符合正常性能始可使用。</span></div><div style="color:#dc2626">2. 同一台營建機械填一張表單，不得共同使用同一張表單。</div></div></div></td></tr>
   </table>
   <table class="lb-sec">
     <colgroup><col style="width:18%"><col style="width:82%"></colgroup>
@@ -6515,6 +6515,88 @@ function labanForm4HTML(site, dateVal) {
   <table class="lb-sec">
     <tr><td class="lb-note" style="padding:6px 8px;text-align:left"><div style="display:flex;align-items:flex-start"><span style="flex-shrink:0">備註：</span><div><div>1. 檢查結果：良好打「○」，無該項打「─」，不良打「X」並在「檢查異常說明及處理情形」欄註明。</div><div>2. 依據「職業安全衛生管理辦法」第五十六條規定，實施檢查時，如發現對勞工有危害之虞時，應即報告主管；<span style="color:#dc2626">如發現異常時，應立即檢修即採取必要措施</span>。</div></div></div></td></tr>
   </table>`;
+}
+// 第 5 份：協議組織會議紀錄表（直向 A4，多區塊勾選；紅框照原範本）
+function labanForm5HTML(site, dateVal) {
+  const proj = appEsc(site.name || site.label || '');
+  const addr = appEsc(site.addr || '');
+  const pm = appEsc(labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || ''));
+  const md = labanFmtDate(dateVal, 'slash');   // 2026/12/14，與其他份一致
+  const ck = arr => arr.map(x => `<span class="lb-ck" style="font-size:11px">${LB_CK} ${appEsc(x)}</span>`).join('');   // 黑色勾選框，與前幾份一致
+  const OTH = '其他：____________';   // 所有「其他」底線統一長度
+  const op = {
+    type1: ['一般作業', '一般管路及設備新增／拆卸作業', '動火作業', '掛牌／上鎖（有固定掛牌程序，無活線接近作業）', OTH],
+    type2: ['掛牌／上鎖（無固定掛牌程序，有活線接近作業）', '高架作業（超過2公尺）', '施工架作業', '化學品管路（含排氣管）及設備新增／拆卸', '屋頂作業', '局限空間作業', '活電作業', '高空車作業', '露天開挖作業', '吊掛作業', '廠房新建拆除之營造作業', '消防停用區域作業', OTH],
+    tool: ['無', '手工具', 'IEC60900絕緣工具', '電／氬焊機', '氧氣乙炔', '瓦斯噴燈', '砂輪機', '高空工作車', 'A字梯', '施工架', '堆高機', '移動式起重機', '切管機', '延長線', '熱烘槍', '焊接台（鐵板燒）', OTH],
+    hazard: ['無', '墜落、滾落', '踏穿', '跌倒', '火災', '爆炸', '中毒', '缺氧', '碰撞', '感電', '物體飛落', '被夾、被捲', '切、割、擦傷', '燙傷', '凍傷', '化學品接觸', '化學品洩漏', '物體破裂', '物體倒塌／崩塌', '水災', '噪音', OTH],
+    safe: ['無', '滅火器', '防火毯', '電氣設備上鎖標示', '管線閥件關閉及上鎖標示', '系統或設備接地', '漏電斷路器', '三用電表／驗電筆', '桶槽排空、清洗', '管路排放、沖洗', '管路拆離', '安全／火源警戒', '施工區域警示圍籬', '通風換氣', '沖身洗眼器', 'GHS危害標示張貼', '置備SDS', '系統中斷通知（水、電、消防系統中斷）', '教育訓練／操作資格', '照明裝置', '洩漏處理車', '無線電對講機', OTH],
+    ppe: ['無', '安全帽', '安全鞋', '安全眼鏡／護目鏡', '聽力防護具', '面罩', '救援設備', '化學防護衣', '化學防護手套', '防毒面具', '化學靴', '切割防護手套', '絕緣手套', '雙掛勾背負式安全帶', '焊接面罩、手套', '無塵服', '實驗衣', OTH],
+  };
+  const orgBox = 'display:inline-block;border:1.5px solid #374151;border-radius:14px;padding:9px 16px;text-align:left;font-size:12px;line-height:1.95';
+  const orgMain = '主承攬商：<br>監工／領班姓名：<br>電話：<br>入場人數：<br>施工職責：';
+  const orgSub = '次承攬商：<br>監工／領班姓名：<br>電話：<br>入場人數：<br>施工職責：';
+  return `
+  <div class="lb-head">
+    <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
+    <div class="lb-title" style="flex:1">協議組織會議紀錄表</div>
+    <div style="width:46px;flex-shrink:0"></div>
+  </div>
+  <table>
+    <colgroup><col style="width:14%"><col style="width:36%"><col style="width:16%"><col style="width:34%"></colgroup>
+    <tr><td class="lb-lbl" style="height:24px">工程名稱</td><td class="lb-fill">${proj}</td><td class="lb-lbl">會議日期</td><td class="lb-fill">${md}</td></tr>
+    <tr><td class="lb-lbl" style="height:24px">工作地點</td><td class="lb-fill">${addr}</td><td class="lb-lbl">工程項目</td><td class="lb-fill"></td></tr>
+    <tr><td class="lb-lbl" style="height:24px">承攬商名稱</td><td class="lb-fill">綠源科技股份有限公司</td><td class="lb-lbl">承攬商現場負責人</td><td class="lb-fill"></td></tr>
+    <tr><td class="lb-lbl" style="height:24px">負責監工</td><td class="lb-fill">${pm}</td><td class="lb-lbl">聯絡電話</td><td class="lb-fill"></td></tr>
+    <tr><td class="lb-lbl" style="height:24px">負責勞安</td><td class="lb-fill"></td><td class="lb-lbl">聯絡電話</td><td class="lb-fill"></td></tr>
+    <tr><td class="lb-lbl" style="height:24px">施工期限</td><td class="lb-fill" colspan="3">自 西元　　　年　　　月　　　日　　　時　～　西元　　　年　　　月　　　日　　　時</td></tr>
+  </table>
+  <table class="lb-sec">
+    <colgroup><col style="width:12%"><col style="width:88%"></colgroup>
+    <tr>
+      <td class="lb-lbl" style="white-space:nowrap">作業類型</td>
+      <td style="text-align:left">${ck(op.type1)}<div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:3px"><span style="font-size:11px">※ <span style="color:#dc2626">下列高風險作業者</span>，需有環安相關證照人員至現場確認後才可施作：</span><br>${ck(op.type2)}</div></td>
+    </tr>
+    <tr><td class="lb-lbl" style="white-space:nowrap">作業機具</td><td style="text-align:left">${ck(op.tool)}</td></tr>
+    <tr><td class="lb-lbl" style="white-space:nowrap">危害因子</td><td style="text-align:left">${ck(op.hazard)}</td></tr>
+    <tr>
+      <td class="lb-lbl" style="white-space:nowrap">安全注意事項</td>
+      <td style="text-align:left">${ck(op.safe)}<div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:3px;font-size:11px;color:#dc2626">※ 施工中因變更原有的設計、規範、作業條件、方法或控制措施，使原有之危害及風險加劇，或是產生新的危害及風險，需告知 EHS 單位，重新審視作業安全防護計畫並召開協議組織會議。</div></td>
+    </tr>
+    <tr><td class="lb-lbl" style="white-space:nowrap">個人防護具</td><td style="text-align:left">${ck(op.ppe)}</td></tr>
+  </table>
+  <table class="lb-sec">
+    <tr><td class="lb-hd">其他危害告知事項（說明施工需注意之危險項目）</td></tr>
+    <tr><td class="lb-blank" style="height:24px"></td></tr>
+  </table>
+  <table class="lb-sec" style="table-layout:fixed">
+    <colgroup><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:20%"><col style="width:20%"></colgroup>
+    <tr><th class="lb-sub">承攬商（老闆＆領班）</th><th class="lb-sub">負責勞安</th><th class="lb-sub">負責監工</th><th class="lb-sub">部門主管／經理</th><th class="lb-sub">部門最高主管</th></tr>
+    <tr><td style="height:42px"></td><td></td><td></td><td></td><td></td></tr>
+  </table>
+  <table class="lb-sec" style="page-break-before:always">
+    <tr><td class="lb-noth">需檢附資料</td></tr>
+    <tr><td class="lb-note" style="text-align:left;padding:5px 8px">1. 作業時程表。（如下圖一）</td></tr>
+    <tr><td style="height:150px;text-align:center;vertical-align:middle;color:#6b7280;font-size:12px">（圖一）作業時程表</td></tr>
+    <tr><td class="lb-note" style="text-align:left;padding:5px 8px">2. 現場施工圖說。（如下圖二、圖三）</td></tr>
+    <tr><td style="height:150px;text-align:center;vertical-align:middle;color:#6b7280;font-size:12px">（圖二）現場施工圖說</td></tr>
+    <tr><td style="height:150px;text-align:center;vertical-align:middle;color:#6b7280;font-size:12px">（圖三）現場施工圖說</td></tr>
+  </table>
+  <table class="lb-sec" style="page-break-before:always"><tr><td class="lb-noth">施工職責、管理、組織名冊</td></tr></table>
+  <div style="text-align:center;padding:22px 0 10px">
+    <div style="${orgBox};min-width:240px">${orgMain}</div>
+    <div style="width:0;height:22px;border-left:1.5px solid #374151;margin:0 auto"></div>
+    <div style="width:520px;max-width:100%;margin:0 auto">
+      <div style="position:relative;height:22px">
+        <div style="position:absolute;top:0;left:23%;right:23%;border-top:1.5px solid #374151"></div>
+        <div style="position:absolute;top:0;left:23%;height:22px;border-left:1.5px solid #374151"></div>
+        <div style="position:absolute;top:0;right:23%;height:22px;border-left:1.5px solid #374151"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between">
+        <div style="${orgBox};width:46%">${orgSub}</div>
+        <div style="${orgBox};width:46%">${orgSub}</div>
+      </div>
+    </div>
+  </div>`;
 }
 
 // ===================== 課程園地 =====================
