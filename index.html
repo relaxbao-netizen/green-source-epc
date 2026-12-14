@@ -6285,7 +6285,7 @@ function labanForm1HTML(site, dateVal) {
     '廠商教育訓練與檢查': ['勞工安衛教育訓練', '特殊作業主管', '自動檢查', '急救／搶救設備', '急救箱', '搶救設備'],
   };
   const measureHd = Object.keys(COL).map(k => `<th class="lb-sub" style="width:20%">${k}</th>`).join('');
-  const measureBody = Object.keys(COL).map(k => `<td style="padding:2px 5px">${COL[k].map(i => `<span class="lb-ck" style="display:inline-block;margin:0 12px 2px 0;font-size:11px;line-height:1.4;white-space:nowrap">${LB_CK} ${appEsc(i)}</span>`).join('')}</td>`).join('');
+  const measureBody = Object.keys(COL).map(k => `<td style="padding:2px 5px">${COL[k].map(i => `<span class="lb-ck" style="display:inline-block;margin:0 12px 2px 0;line-height:1.4;white-space:nowrap">${LB_CK} ${appEsc(i)}</span>`).join('')}</td>`).join('');
   const notes = ['進入工區需配戴安全帽（含帽扣）、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2M以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2M內易燃物應淨空。（若無法淨空，應使用防火毯）', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
   return `
   <div class="lb-head">
@@ -6316,11 +6316,11 @@ function labanForm1HTML(site, dateVal) {
   </table>
   <table class="lb-sec">
     <tr><td class="lb-noth">監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px;font-weight:400">（事前告知該承攬人有關其事業工作環境、危害因素及有關安全衛生規定應採取之措施。）</span></td></tr>
-    <tr><td class="lb-blank" style="height:30px"></td></tr>
+    <tr><td class="lb-blank" style="height:24px"></td></tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-noth">承攬商工安／監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px;font-weight:400">（承攬商工安／監工於作業前進行相關施工危害告知及說明應採必要之安全措施。）</span></td></tr>
-    <tr><td class="lb-blank" style="height:30px"></td></tr>
+    <tr><td class="lb-blank" style="height:24px"></td></tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-hd" colspan="6">施工危害因素（請勾選）　${LB_CK} NA（無特殊危害）</td></tr>
@@ -6342,8 +6342,8 @@ function labanForm1HTML(site, dateVal) {
     <tr>${measureBody}</tr>
   </table>
   <table class="lb-sec">
-    <tr><td class="lb-hd">高風險／特殊作業項目（請勾選）</td></tr>
-    <tr><td>${labanChkList(['NA（無高風險作業）', '管路作業（含化學品／酸鹼有機排／不明管線）', '活電接近施工', '局限空間', '五公尺以上高架作業', '高風險區域動火作業', '吊掛作業', '搬運作業（400公斤以上且搬運高度150公分以上）', '一般區域動火作業', '消防中斷作業', '臨時用電作業'])}${LB_CK} 其他：</td></tr>
+    <tr><td class="lb-hd">高風險／特殊作業項目（請勾選）　${LB_CK} NA（無高風險作業）</td></tr>
+    <tr><td>${labanChkList(['管路作業（含化學品／酸鹼有機排／不明管線）', '活電接近施工', '局限空間', '五公尺以上高架作業', '高風險區域動火作業', '吊掛作業', '搬運作業（400公斤以上且搬運高度150公分以上）', '一般區域動火作業', '消防中斷作業', '臨時用電作業'])}${LB_CK} 其他：</td></tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-hd">注意事項</td></tr>
@@ -6390,7 +6390,7 @@ function labanForm2HTML(site, dateVal) {
   <table>
     <colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>
     <tr>
-      <td class="lb-lbl" style="height:26px">工程專案名稱</td><td class="lb-fill">${proj}</td>
+      <td class="lb-lbl" style="height:26px">工程名稱</td><td class="lb-fill">${proj}</td>
       <td class="lb-lbl">日期</td><td class="lb-fill">${date}</td>
     </tr>
     <tr>
@@ -6398,7 +6398,7 @@ function labanForm2HTML(site, dateVal) {
       <td class="lb-lbl">施工地點</td><td class="lb-fill">${addr}</td>
     </tr>
     <tr><td class="lb-lbl" style="height:26px">作業項目</td><td class="lb-fill" colspan="3">吊掛作業</td></tr>
-    <tr><td class="lb-lbl" style="height:26px">相關器具</td><td class="lb-fill" colspan="3">個人防護具、起重機、鋼索、警示旗、三角錐、交管棒。</td></tr>
+    <tr><td class="lb-lbl" style="height:26px">相關器具</td><td class="lb-fill" colspan="3">個人防護具、起重機、鋼索、警示旗、三角錐、交管棒</td></tr>
     <tr><td class="lb-lbl" style="height:26px">重要危害</td><td class="lb-fill" colspan="3">一、被撞　二、衝撞　三、物體飛落　四、倒塌</td></tr>
   </table>
   <table class="lb-sec">
