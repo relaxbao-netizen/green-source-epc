@@ -6461,7 +6461,7 @@ function labanForm3HTML(site, dateVal) {
     <colgroup><col style="width:19.4%">${dayCols}</colgroup>
     <tr><th class="lb-sub" style="text-align:center;padding:3px 6px">檢查項目＼日期</th>${dayHead}</tr>
     ${itemRows}
-    <tr><td style="text-align:left;font-weight:700;padding:4px 6px">處置說明</td>${emptyCells}</tr>
+    <tr><td class="lb-lbl" style="text-align:left;padding:4px 6px">處置說明</td>${'<td style="padding:0;background:#f1f3f5"></td>'.repeat(31)}</tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-note" style="padding:6px 8px;text-align:left"><div style="display:flex;align-items:flex-start"><span style="flex-shrink:0">※ 說明：</span><div style="flex:1"><div style="padding-left:1.3em;text-indent:-1.3em">1. 檢查結果：良好打「○」，無該項打「─」，不良打「X」。<span style="color:#dc2626">若有不安全狀況，應修復至符合正常性能始可使用。</span></div><div style="padding-left:1.3em;text-indent:-1.3em;color:#dc2626">2. 同一台營建機械填一張表單，不得共同使用同一張表單。</div></div></div></td></tr>
@@ -6513,8 +6513,8 @@ function labanForm4HTML(site, dateVal) {
     <colgroup><col style="width:19.4%">${dayCols}</colgroup>
     <tr><th class="lb-sub" style="text-align:center;padding:3px 6px">檢點項目＼檢查日期</th>${dayHead}</tr>
     ${itemRows}
-    <tr><td class="lb-lbl" style="text-align:left;padding:3px 6px;height:30px;white-space:nowrap">檢查（承攬商）人員</td>${emptyCells}</tr>
-    <tr><td class="lb-lbl" style="text-align:left;padding:3px 6px;height:30px;white-space:nowrap">檢查異常說明及處理情形</td>${emptyCells}</tr>
+    <tr><td class="lb-lbl" style="text-align:left;padding:3px 6px;height:30px;white-space:nowrap">檢查（承攬商）人員</td>${'<td style="padding:0;background:#f1f3f5"></td>'.repeat(31)}</tr>
+    <tr><td class="lb-lbl" style="text-align:left;padding:3px 6px;height:30px;white-space:nowrap">檢查異常說明及處理情形</td>${'<td style="padding:0;background:#f1f3f5"></td>'.repeat(31)}</tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-note" style="padding:6px 8px;text-align:left"><div style="display:flex;align-items:flex-start"><span style="flex-shrink:0">備註：</span><div style="flex:1"><div style="padding-left:1.3em;text-indent:-1.3em">1. 檢查結果：良好打「○」，無該項打「─」，不良打「X」並在「檢查異常說明及處理情形」欄註明。</div><div style="padding-left:1.3em;text-indent:-1.3em">2. 依據「職業安全衛生管理辦法」第五十六條規定，實施檢查時，如發現對勞工有危害之虞時，應即報告主管；<span style="color:#dc2626">如發現異常時，應立即檢修即採取必要措施</span>。</div></div></div></td></tr>
@@ -6526,7 +6526,7 @@ function labanForm5HTML(site, dateVal) {
   const addr = appEsc(site.addr || '');
   const pm = appEsc(labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || ''));
   const md = labanFmtDate(dateVal, 'slash');   // 2026/12/14，與其他份一致
-  const ck = arr => arr.map(x => `<span class="lb-ck" style="font-size:11px">${LB_CK} ${appEsc(x)}</span>`).join('');   // 黑色勾選框，與前幾份一致
+  const ck = arr => arr.map(x => `<span class="lb-ck">${LB_CK} ${appEsc(x)}</span>`).join('');   // 黑色勾選框，與前幾份一致（字體12px）
   const OTH = '其他：';   // 其他項不加底線
   const op = {
     type1: ['一般作業', '一般管路及設備新增／拆卸作業', '動火作業', '掛牌／上鎖（有固定掛牌程序，無活線接近作業）', OTH],
@@ -6558,13 +6558,13 @@ function labanForm5HTML(site, dateVal) {
     <colgroup><col style="width:12%"><col style="width:88%"></colgroup>
     <tr>
       <td class="lb-lbl" style="white-space:nowrap">作業類型</td>
-      <td style="text-align:left">${ck(op.type1)}<div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:3px"><div style="display:flex;font-size:11px"><span style="flex-shrink:0">※ </span><div style="flex:1"><span style="color:#dc2626">下列高風險作業者</span>，需有環安相關證照人員至現場確認後才可施作：</div></div>${ck(op.type2)}</div></td>
+      <td style="text-align:left">${ck(op.type1)}<div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:3px"><div style="display:flex;gap:4px;font-size:12px"><span style="flex-shrink:0">※</span><div style="flex:1"><span style="color:#dc2626">下列高風險作業者</span>，需有環安相關證照人員至現場確認後才可施作：</div></div>${ck(op.type2)}</div></td>
     </tr>
     <tr><td class="lb-lbl" style="white-space:nowrap">作業機具</td><td style="text-align:left">${ck(op.tool)}</td></tr>
     <tr><td class="lb-lbl" style="white-space:nowrap">危害因子</td><td style="text-align:left">${ck(op.hazard)}</td></tr>
     <tr>
       <td class="lb-lbl" style="white-space:nowrap">安全注意事項</td>
-      <td style="text-align:left">${ck(op.safe)}<div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:3px;font-size:11px;color:#dc2626;display:flex"><span style="flex-shrink:0">※ </span><div style="flex:1">施工中因變更原有的設計、規範、作業條件、方法或控制措施，使原有之危害及風險加劇，或是產生新的危害及風險，需告知EHS單位，重新審視作業安全防護計畫並召開協議組織會議。</div></div></td>
+      <td style="text-align:left">${ck(op.safe)}<div style="margin-top:3px;border-top:1px dashed #cbd5e1;padding-top:3px;font-size:12px;color:#dc2626;display:flex;gap:4px"><span style="flex-shrink:0">※</span><div style="flex:1">施工中因變更原有的設計、規範、作業條件、方法或控制措施，使原有之危害及風險加劇，或是產生新的危害及風險，需告知EHS單位，重新審視作業安全防護計畫並召開協議組織會議。</div></div></td>
     </tr>
     <tr><td class="lb-lbl" style="white-space:nowrap">個人防護具</td><td style="text-align:left">${ck(op.ppe)}</td></tr>
   </table>
