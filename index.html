@@ -6524,7 +6524,10 @@ function labanForm4HTML(site, dateVal) {
 function labanForm5HTML(site, dateVal) {
   const proj = appEsc(site.name || site.label || '');
   const addr = appEsc(site.addr || '');
-  const pm = appEsc(labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || ''));
+  const pmName = labanCnName((typeof pmList === 'function' ? pmList(site) : [])[0] || site.pm || '');
+  const pm = appEsc(pmName);
+  const pmSv = pmName && typeof supervisors !== 'undefined' ? supervisors.find(s => (s.name || '').includes(pmName)) : null;   // 以姓名比對工地主任，帶出聯絡電話
+  const pmPhone = appEsc(pmSv && pmSv.phone ? pmSv.phone : '');
   const md = labanFmtDate(dateVal, 'slash');   // 2026/12/14，與其他份一致
   const ck = arr => arr.map(x => `<span class="lb-ck">${LB_CK} ${appEsc(x)}</span>`).join('');   // 黑色勾選框，與前幾份一致（字體12px）
   const OTH = '其他：';   // 其他項不加底線
@@ -6550,7 +6553,7 @@ function labanForm5HTML(site, dateVal) {
     <tr><td class="lb-lbl" style="height:24px">工程名稱</td><td class="lb-fill">${proj}</td><td class="lb-lbl">會議日期</td><td class="lb-fill">${md}</td></tr>
     <tr><td class="lb-lbl" style="height:24px">工作地點</td><td class="lb-fill">${addr}</td><td class="lb-lbl">工程項目</td><td class="lb-fill"></td></tr>
     <tr><td class="lb-lbl" style="height:24px">承攬商名稱</td><td class="lb-fill">綠源科技股份有限公司</td><td class="lb-lbl">承攬商現場負責人</td><td class="lb-fill"></td></tr>
-    <tr><td class="lb-lbl" style="height:24px">負責監工</td><td class="lb-fill">${pm}</td><td class="lb-lbl">聯絡電話</td><td class="lb-fill"></td></tr>
+    <tr><td class="lb-lbl" style="height:24px">負責監工</td><td class="lb-fill">${pm}</td><td class="lb-lbl">聯絡電話</td><td class="lb-fill">${pmPhone}</td></tr>
     <tr><td class="lb-lbl" style="height:24px">負責勞安</td><td class="lb-fill"></td><td class="lb-lbl">聯絡電話</td><td class="lb-fill"></td></tr>
     <tr><td class="lb-lbl" style="height:24px">施工期限</td><td class="lb-fill" colspan="3">自 西元　　　年　　　月　　　日　　　時　～　西元　　　年　　　月　　　日　　　時</td></tr>
   </table>
