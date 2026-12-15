@@ -6310,17 +6310,17 @@ function labanForm1HTML(site, dateVal) {
   </table>
   <table class="lb-sec">
     ${Array.from({ length: 4 }).map((_, i) => i === 0
-      ? `<tr><td class="lb-vlbl" rowspan="4" style="width:4%">工作內容</td><td rowspan="4" style="width:30%"></td><td class="lb-vlbl" rowspan="4" style="width:4%">施工人員簽名</td>${'<td style="height:22px"></td>'.repeat(5)}</tr>`
-      : `<tr>${'<td style="height:22px"></td>'.repeat(5)}</tr>`
+      ? `<tr><td class="lb-vlbl" rowspan="4" style="width:4%">工作內容</td><td rowspan="4" style="width:30%"></td><td class="lb-vlbl" rowspan="4" style="width:4%">施工人員簽名</td>${'<td style="height:31px"></td>'.repeat(5)}</tr>`
+      : `<tr>${'<td style="height:31px"></td>'.repeat(5)}</tr>`
     ).join('')}
   </table>
   <table class="lb-sec">
     <tr><td class="lb-noth">監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px;font-weight:400">（事前告知該承攬人有關其事業工作環境、危害因素及有關安全衛生規定應採取之措施。）</span></td></tr>
-    <tr><td class="lb-blank" style="height:14px"></td></tr>
+    <tr><td class="lb-blank" style="height:20px"></td></tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-noth">承攬商工安／監工宣導安全衛生內容<br><span style="color:#64748b;font-size:11px;font-weight:400">（承攬商工安／監工於作業前進行相關施工危害告知及說明應採必要之安全措施。）</span></td></tr>
-    <tr><td class="lb-blank" style="height:14px"></td></tr>
+    <tr><td class="lb-blank" style="height:20px"></td></tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-hd" colspan="6">施工危害因素（請勾選）　${LB_CK} NA（無特殊危害）</td></tr>
@@ -6328,12 +6328,12 @@ function labanForm1HTML(site, dateVal) {
       <th class="lb-sub" style="width:28%">物理性危害</th><th class="lb-sub" style="width:18%">化學性危害</th>
       <th class="lb-sub" style="width:12%">火災危害</th><th class="lb-sub" style="width:12%">缺氧危害</th><th class="lb-sub" style="width:30%">其他</th>
     </tr>
-    <tr style="line-height:1.2">
-      <td>${labanChkList(['跌墜落', '擦、刺、扭、壓、夾、碰撞、割傷', '物體飛落', '異物入眼', '與高溫接觸', '噪音', '感電'])}</td>
-      <td>${labanChkList(['化學性燒灼傷', '化學物吸入'])}</td>
-      <td>${labanChkList(['火災', '爆炸'])}</td>
-      <td>${labanChkList(['缺氧'])}</td>
-      <td>${LB_CK} 其他：</td>
+    <tr>
+      <td style="line-height:1.2">${labanChkList(['跌墜落', '擦、刺、扭、壓、夾、碰撞、割傷', '物體飛落', '異物入眼', '與高溫接觸', '噪音', '感電'])}</td>
+      <td style="line-height:1.2">${labanChkList(['化學性燒灼傷', '化學物吸入'])}</td>
+      <td style="line-height:1.2">${labanChkList(['火災', '爆炸'])}</td>
+      <td style="line-height:1.2">${labanChkList(['缺氧'])}</td>
+      <td style="line-height:1.2">${LB_CK} 其他：</td>
     </tr>
   </table>
   <table class="lb-sec">
