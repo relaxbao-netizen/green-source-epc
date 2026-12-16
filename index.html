@@ -6263,13 +6263,40 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 .lb-roomy{line-height:1.7}
 .lb-roomy li{margin-bottom:3px}
 .lb-blank{min-height:22px}
-@media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}@page{size:A4 ${land ? 'landscape' : ''};margin:${land ? '8mm' : '10mm'}}}
+.lb-ed{text-align:center;vertical-align:middle}
+.lb-hint{font-size:13px;color:#475569;align-self:center;margin-right:auto}
+.lb-hint b{color:#059669}
+@media screen{
+  .lb-fill[contenteditable],.lb-blank[contenteditable],.lb-ed[contenteditable]{cursor:text}
+  .lb-fill[contenteditable]:hover,.lb-blank[contenteditable]:hover,.lb-ed[contenteditable]:hover{background:#f8fafc}
+  [contenteditable]:focus{outline:2px solid #86efac;background:#f0fdf4 !important;border-radius:2px}
+  .lb-ck{cursor:pointer;border-radius:4px;padding:0 2px}
+  .lb-ck:hover{background:#ecfdf5}
+}
+@media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}[contenteditable]{outline:none !important;background:none !important}.lb-ck{cursor:auto;background:none !important}@page{size:A4 ${land ? 'landscape' : ''};margin:${land ? '8mm' : '10mm'}}}
 </style></head><body>
 <div class="lb-toolbar">
+  <span class="lb-hint">✏️ 可直接<b>點勾選框打勾</b>、<b>點欄位打字</b>，填好再列印</span>
   <button class="lb-print" onclick="window.print()">🖨 列印 / 存 PDF</button>
   <button class="lb-close" onclick="window.close()">關閉</button>
 </div>
 <div class="lb-page">${bodyHtml}</div>
+<script>
+(function(){
+  // 文字空格、名冊格：可直接打字
+  document.querySelectorAll('.lb-fill,.lb-blank,.lb-ed').forEach(function(c){ c.setAttribute('contenteditable','true'); });
+  // 勾選框：點一下切換 ☐ / ☑
+  document.querySelectorAll('.lb-ck').forEach(function(s){
+    s.setAttribute('contenteditable','false');
+    s.addEventListener('click',function(e){
+      e.preventDefault(); e.stopPropagation();
+      var on = s.dataset.ck==='1';
+      s.innerHTML = on ? s.innerHTML.replace('\\u2611','\\u2610') : s.innerHTML.replace('\\u2610','\\u2611');
+      s.dataset.ck = on ? '' : '1';
+    });
+  });
+})();
+<\/script>
 </body></html>`;
 }
 function labanForm1HTML(site, dateVal) {
@@ -6924,23 +6951,23 @@ function labanForm8HTML(site, dateVal) {
 // 第9份：統包工程 施工人員名冊（橫向 A4；11 欄名冊，依官方範本表頭）
 function labanForm9HTML(site, dateVal) {
   const proj = appEsc(site.name || site.label || '');
-  // h = 自訂斷行（每行 nowrap 不亂拆字）；括號整句保持一行，欄寬配合最長一行
+  // 欄寬依「填入的資料」配置，讓打字一行放得下；打勾欄只放✓故縮窄，表頭折短行(nowrap不亂拆)
   const cols = [
     { w: '3.3%',  h: ['NO.'] },                                        // 序號 1~14
     { w: '3.5%',  h: ['血型'] },                                       // A/B/O/AB
-    { w: '5.1%',  h: ['姓　名'] },                                     // 中文姓名 3~4字
-    { w: '5.1%',  h: ['出生日'] },                                     // 1985/03/12
+    { w: '6%',    h: ['姓　名'] },                                     // 中文姓名 3~4字
+    { w: '8%',    h: ['出生日'] },                                     // 1985/03/12
     { w: '10.5%', h: ['身份証字號', '（護照號碼）'] },                 // A123456789
-    { w: '10.4%', h: ['戶籍地址', '（居住地址）'] },                   // 最長欄（表頭折兩行）
-    { w: '7%',    h: ['行動電話'] },                                   // 0912-345-678
-    { w: '13.8%', h: ['車牌號碼', '（申請車輛進廠）'] },               // ABC-1234
-    { w: '13.8%', h: ['勞工安全6H', '營造業證照', '（已提供請打勾）'] }, // 僅打勾
-    { w: '13.8%', h: ['勞保加保證明', '（已提供請打勾）'] },           // 僅打勾
-    { w: '13.8%', h: ['勞工安全', '紀律承諾書', '（一式二份）', '（已提供請打勾）'] }, // 僅打勾
+    { w: '20.3%', h: ['戶籍地址（居住地址）'] },                       // 最長欄：地址一行放得下
+    { w: '9.5%',  h: ['行動電話'] },                                   // 0912-345-678
+    { w: '8.7%',  h: ['車牌號碼', '（申請車輛', '進廠）'] },           // ABC-1234（僅短碼）
+    { w: '9.4%',  h: ['勞工安全6H', '營造業證照', '（已提供', '請打勾）'] }, // 僅打勾
+    { w: '10.4%', h: ['勞保加保證明', '（已提供', '請打勾）'] },       // 僅打勾
+    { w: '10.4%', h: ['勞工安全', '紀律承諾書', '（一式二份）', '（已提供', '請打勾）'] }, // 僅打勾
   ];
   const colgroup = cols.map(c => `<col style="width:${c.w}">`).join('');
   const headRow = cols.map(c => `<th class="lb-sub" style="padding:4px 2px;font-size:12px;line-height:1.3;vertical-align:middle;text-align:center">${c.h.map(l => `<div style="white-space:nowrap">${l}</div>`).join('')}</th>`).join('');
-  const emptyCells = cols.map(() => '<td style="padding:0"></td>').join('');
+  const emptyCells = cols.map(() => '<td class="lb-ed"></td>').join('');
   const bodyRows = Array.from({ length: 14 }, () => `<tr style="height:40px">${emptyCells}</tr>`).join('');
   return `
   <div class="lb-head">
