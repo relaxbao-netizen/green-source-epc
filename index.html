@@ -6268,7 +6268,8 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 .lb-roomy li{margin-bottom:3px}
 .lb-blank{min-height:22px}
 .lb-ed{text-align:center;vertical-align:middle}
-.lb-wr{display:inline-block;min-width:72px;border-bottom:1px solid #94a3b8;line-height:1.3;vertical-align:baseline}
+.lb-wr{display:inline-block;min-width:72px;border-bottom:1px solid #94a3b8;line-height:1.3;vertical-align:baseline;text-align:left}
+.lb-wr.lb-wc{text-align:center}
 .lb-hint{font-size:13px;color:#475569;align-self:center;margin-right:auto}
 .lb-hint b{color:#059669}
 @media screen{
@@ -6517,7 +6518,7 @@ function labanForm3HTML(site, dateVal) {
     </tr>
     <tr>
       <td class="lb-lbl" style="height:26px;white-space:nowrap">營建機械種類</td>
-      <td class="lb-fill" style="white-space:nowrap">${LB_CK} 打樁機　${LB_CK} 挖土機　${LB_CK} 鑽掘機　${LB_CK} 推土機　${LB_CK} 壓路機</td>
+      <td style="white-space:nowrap">${labanChkList(['打樁機', '挖土機', '鑽掘機', '推土機', '壓路機'])}</td>
       <td class="lb-lbl">編號</td><td class="lb-fill"></td>
     </tr>
   </table>
@@ -6593,8 +6594,8 @@ function labanForm5HTML(site, dateVal) {
   const pmSv = pmName && typeof supervisors !== 'undefined' ? supervisors.find(s => (s.name || '').includes(pmName)) : null;   // 以姓名比對工地主任，帶出聯絡電話
   const pmPhone = appEsc(pmSv && pmSv.phone ? pmSv.phone : '');
   const md = labanFmtDate(dateVal, 'slash');   // 2026/12/14，與其他份一致
-  const ck = arr => arr.map(x => `<span class="lb-ck">${LB_CK} ${appEsc(x)}</span>`).join('');   // 黑色勾選框，與前幾份一致（字體12px）
-  const OTH = '其他：';   // 其他項不加底線
+  const ck = labanChkList;   // 勾選框；清單中的「其他」會自動變成可勾＋可寫
+  const OTH = '其他';   // 交給 labanChkList 轉成可填寫版本
   const op = {
     type1: ['一般作業', '一般管路及設備新增／拆卸作業', '動火作業', '掛牌／上鎖（有固定掛牌程序，無活線接近作業）', OTH],
     type2: ['掛牌／上鎖（無固定掛牌程序，有活線接近作業）', '高架作業（超過2公尺）', '施工架作業', '化學品管路（含排氣管）及設備新增／拆卸', '屋頂作業', '局限空間作業', '活電作業', '高空車作業', '露天開挖作業', '吊掛作業', '廠房新建拆除之營造作業', '消防停用區域作業', OTH],
@@ -6604,8 +6605,10 @@ function labanForm5HTML(site, dateVal) {
     ppe: ['無', '安全帽', '安全鞋', '安全眼鏡／護目鏡', '聽力防護具', '面罩', '救援設備', '化學防護衣', '化學防護手套', '防毒面具', '化學靴', '切割防護手套', '絕緣手套', '雙掛勾背負式安全帶', '焊接面罩、手套', '無塵服', '實驗衣', OTH],
   };
   const orgBox = 'display:inline-block;border:1.5px solid #374151;border-radius:14px;padding:9px 16px;text-align:left;font-size:12px;line-height:1.95';
-  const orgMain = '主承攬商：<br>監工／領班姓名：<br>電話：<br>入場人數：<br>施工職責：';
-  const orgSub = '次承攬商：<br>監工／領班姓名：<br>電話：<br>入場人數：<br>施工職責：';
+  const orgWr = (min) => `<span class="lb-wr" style="min-width:${min}px"></span>`;
+  const orgRows = (head) => `${head}：${orgWr(130)}<br>監工／領班姓名：${orgWr(96)}<br>電話：${orgWr(130)}<br>入場人數：${orgWr(96)}<br>施工職責：${orgWr(96)}`;
+  const orgMain = orgRows('主承攬商');
+  const orgSub = orgRows('次承攬商');
   return `
   <div class="lb-head">
     <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
@@ -6619,7 +6622,7 @@ function labanForm5HTML(site, dateVal) {
     <tr><td class="lb-lbl" style="height:24px">承攬商名稱</td><td class="lb-fill">綠源科技股份有限公司</td><td class="lb-lbl">承攬商現場負責人</td><td class="lb-fill"></td></tr>
     <tr><td class="lb-lbl" style="height:24px">負責監工</td><td class="lb-fill">${pm}</td><td class="lb-lbl">聯絡電話</td><td class="lb-fill">${pmPhone}</td></tr>
     <tr><td class="lb-lbl" style="height:24px">負責勞安</td><td class="lb-fill"></td><td class="lb-lbl">聯絡電話</td><td class="lb-fill"></td></tr>
-    <tr><td class="lb-lbl" style="height:24px">施工期限</td><td class="lb-fill" colspan="3">自 西元　　　年　　　月　　　日　　　時　～　西元　　　年　　　月　　　日　　　時</td></tr>
+    <tr><td class="lb-lbl" style="height:24px">施工期限</td><td colspan="3" style="white-space:nowrap">自 西元<span class="lb-wr lb-wc" style="min-width:42px"></span>年<span class="lb-wr lb-wc" style="min-width:30px"></span>月<span class="lb-wr lb-wc" style="min-width:30px"></span>日<span class="lb-wr lb-wc" style="min-width:30px"></span>時　～　西元<span class="lb-wr lb-wc" style="min-width:42px"></span>年<span class="lb-wr lb-wc" style="min-width:30px"></span>月<span class="lb-wr lb-wc" style="min-width:30px"></span>日<span class="lb-wr lb-wc" style="min-width:30px"></span>時</td></tr>
   </table>
   <table class="lb-sec">
     <colgroup><col style="width:12%"><col style="width:88%"></colgroup>
