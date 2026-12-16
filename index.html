@@ -6291,8 +6291,9 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 <script>
 (function(){
   if(${noFill}) return;   // 唯讀表單：不啟用任何線上填寫
-  // 文字空格、名冊格：可直接打字
-  document.querySelectorAll('.lb-fill,.lb-blank,.lb-ed,.lb-wr').forEach(function(c){ c.setAttribute('contenteditable','true'); });
+  // 文字空格、名冊格：可直接打字；但「已自動帶入資料」的 .lb-fill 鎖住不給改
+  document.querySelectorAll('.lb-fill').forEach(function(c){ if(!c.textContent.trim()) c.setAttribute('contenteditable','true'); });
+  document.querySelectorAll('.lb-blank,.lb-ed,.lb-wr').forEach(function(c){ c.setAttribute('contenteditable','true'); });
   // 「其他：」後面打字 → 前面勾選框自動打勾（清空則取消）
   document.querySelectorAll('.lb-wr').forEach(function(w){
     w.addEventListener('input', function(){
