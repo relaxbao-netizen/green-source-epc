@@ -6113,7 +6113,7 @@ function showPage(id, btn) {
 // 範本放 勞安表單/ 資料夾；ready=true 的已可自動帶入下載，其餘陸續優化建置
 const LABAN_FORMS = [
   { no: 1, title: '承攬商每日施工前危害告知會議記錄', mode: 'print', ready: true,  fill: '日期、施工區域(地址)、工地主任' },
-  { no: 2, title: '吊掛作業前危害宣導告知資料',       mode: 'print', ready: true,  fill: '工程名稱、施工地點(地址)、日期' },
+  { no: 2, title: '吊掛作業前危害宣導告知資料',       mode: 'print', ready: true,  noFill: true, fill: '工程名稱、施工地點(地址)、日期' },
   { no: 3, title: '營建機械作業前自主檢查表',         mode: 'print', ready: true,  landscape: true, fill: '工程名稱、檢查年月' },
   { no: 4, title: '電氣作業前安全檢查表',             mode: 'print', ready: true,  landscape: true, fill: '工程名稱、檢查年月' },
   { no: 5, title: '協議組織會議紀錄表',               mode: 'print', ready: true,  fill: '工程名稱、工作地點、會議日期' },
@@ -6220,7 +6220,10 @@ async function labanDownload(no) {
 const LABAN_RENDER = { 1: labanForm1HTML, 2: labanForm2HTML, 3: labanForm3HTML, 4: labanForm4HTML, 5: labanForm5HTML, 6: labanForm6HTML, 7: labanForm7HTML, 8: labanForm8HTML, 9: labanForm9HTML };
 const LB_CK = '&#9744;';   // ☐ 空心方框
 function labanChk(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label)}</span>`; }
-function labanChkList(arr) { return arr.map(labanChk).join(''); }
+// 「其他：」可勾選＋後面可線上打字的填寫底線
+function labanOther(label) { return `<span class="lb-ck">${LB_CK} ${appEsc(label || '其他')}：</span><span class="lb-wr"></span>`; }
+// 勾選清單；遇到「其他」自動換成可填寫版本
+function labanChkList(arr) { return arr.map(x => /^其他[:：]?$/.test(String(x).trim()) ? labanOther('其他') : labanChk(x)).join(''); }
 function labanPrint(no) {
   const f = LABAN_FORMS.find(x => x.no === no);
   const render = LABAN_RENDER[no];
@@ -6230,11 +6233,12 @@ function labanPrint(no) {
   const dateVal = sel ? ((document.getElementById('laban-date') || {}).value || new Date().toISOString().slice(0, 10)) : '';
   const w = window.open('', '_blank');
   if (!w) { alert('瀏覽器攔截了新視窗，請允許彈出視窗後再試'); return; }
-  w.document.write(labanPrintWrap(f.title, site, dateVal, render(site, dateVal), { landscape: f.landscape }));
+  w.document.write(labanPrintWrap(f.title, site, dateVal, render(site, dateVal), { landscape: f.landscape, noFill: f.noFill }));
   w.document.close();
 }
 function labanPrintWrap(title, site, dateVal, bodyHtml, opts) {
   const land = !!(opts && opts.landscape);
+  const noFill = !!(opts && opts.noFill);   // 唯讀：整份不提供線上填寫（僅自動帶入＋手寫＋列印）
   const pageW = land ? '1123px' : '794px';   // A4 橫向 ≈1123px / 直向 ≈794px
   const who = site.label || site.name || '空白';
   const fname = dateVal ? `${title}_${who}_${dateVal}` : `${title}_${who}`;
@@ -6264,35 +6268,67 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 .lb-roomy li{margin-bottom:3px}
 .lb-blank{min-height:22px}
 .lb-ed{text-align:center;vertical-align:middle}
+.lb-wr{display:inline-block;min-width:72px;border-bottom:1px solid #94a3b8;line-height:1.3;vertical-align:baseline}
 .lb-hint{font-size:13px;color:#475569;align-self:center;margin-right:auto}
 .lb-hint b{color:#059669}
 @media screen{
-  .lb-fill[contenteditable],.lb-blank[contenteditable],.lb-ed[contenteditable]{cursor:text}
-  .lb-fill[contenteditable]:hover,.lb-blank[contenteditable]:hover,.lb-ed[contenteditable]:hover{background:#f8fafc}
+  .lb-fill[contenteditable],.lb-blank[contenteditable],.lb-ed[contenteditable],.lb-wr[contenteditable]{cursor:text}
+  .lb-fill[contenteditable]:hover,.lb-blank[contenteditable]:hover,.lb-ed[contenteditable]:hover,.lb-wr[contenteditable]:hover{background:#f8fafc}
   [contenteditable]:focus{outline:2px solid #86efac;background:#f0fdf4 !important;border-radius:2px}
   .lb-ck{cursor:pointer;border-radius:4px;padding:0 2px}
   .lb-ck:hover{background:#ecfdf5}
+  .lb-dis{opacity:.38;cursor:not-allowed !important}
+  .lb-dis:hover{background:none !important}
 }
-@media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}[contenteditable]{outline:none !important;background:none !important}.lb-ck{cursor:auto;background:none !important}@page{size:A4 ${land ? 'landscape' : ''};margin:${land ? '8mm' : '10mm'}}}
+@media print{body{background:#fff;padding:0}.lb-toolbar{display:none}.lb-page{box-shadow:none;max-width:none;padding:0}[contenteditable]{outline:none !important;background:none !important}.lb-ck{cursor:auto;background:none !important}.lb-dis{opacity:1}@page{size:A4 ${land ? 'landscape' : ''};margin:${land ? '8mm' : '10mm'}}}
 </style></head><body>
 <div class="lb-toolbar">
-  <span class="lb-hint">✏️ 可直接<b>點勾選框打勾</b>、<b>點欄位打字</b>，填好再列印</span>
+  ${noFill ? '' : '<span class="lb-hint">✏️ 可直接<b>點勾選框打勾</b>、<b>點欄位打字</b>，填好再列印</span>'}
   <button class="lb-print" onclick="window.print()">🖨 列印 / 存 PDF</button>
   <button class="lb-close" onclick="window.close()">關閉</button>
 </div>
 <div class="lb-page">${bodyHtml}</div>
 <script>
 (function(){
+  if(${noFill}) return;   // 唯讀表單：不啟用任何線上填寫
   // 文字空格、名冊格：可直接打字
-  document.querySelectorAll('.lb-fill,.lb-blank,.lb-ed').forEach(function(c){ c.setAttribute('contenteditable','true'); });
+  document.querySelectorAll('.lb-fill,.lb-blank,.lb-ed,.lb-wr').forEach(function(c){ c.setAttribute('contenteditable','true'); });
+  // 「其他：」後面打字 → 前面勾選框自動打勾（清空則取消）
+  document.querySelectorAll('.lb-wr').forEach(function(w){
+    w.addEventListener('input', function(){
+      var ck = w.previousElementSibling;
+      if(ck && ck.classList.contains('lb-ck') && !ck.classList.contains('lb-dis')) toggleCk(ck, w.textContent.trim().length>0);
+    });
+  });
+  function toggleCk(s, force){
+    var on = s.dataset.ck==='1';
+    var next = force===undefined ? !on : force;
+    if(next===on) return;
+    s.innerHTML = next ? s.innerHTML.replace('\\u2610','\\u2611') : s.innerHTML.replace('\\u2611','\\u2610');
+    s.dataset.ck = next ? '1' : '';
+  }
+  // 勾 NA → 鎖住同一區塊其他勾選框與「其他」填寫底線（取消則解鎖）
+  function applyNA(na){
+    var box = na.closest('table'); if(!box) return;
+    var on = na.dataset.ck==='1';
+    box.querySelectorAll('.lb-ck').forEach(function(c){
+      if(c===na) return;
+      if(on){ toggleCk(c,false); c.classList.add('lb-dis'); }
+      else c.classList.remove('lb-dis');
+    });
+    box.querySelectorAll('.lb-wr').forEach(function(w){
+      if(on){ w.textContent=''; w.setAttribute('contenteditable','false'); w.classList.add('lb-dis'); }
+      else { w.setAttribute('contenteditable','true'); w.classList.remove('lb-dis'); }
+    });
+  }
   // 勾選框：點一下切換 ☐ / ☑
   document.querySelectorAll('.lb-ck').forEach(function(s){
     s.setAttribute('contenteditable','false');
     s.addEventListener('click',function(e){
       e.preventDefault(); e.stopPropagation();
-      var on = s.dataset.ck==='1';
-      s.innerHTML = on ? s.innerHTML.replace('\\u2611','\\u2610') : s.innerHTML.replace('\\u2610','\\u2611');
-      s.dataset.ck = on ? '' : '1';
+      if(s.classList.contains('lb-dis')) return;          // 被 NA 鎖住則不作用
+      toggleCk(s);
+      if(s.classList.contains('lb-na')) applyNA(s);        // NA 連動鎖定/解鎖
     });
   });
 })();
@@ -6312,7 +6348,7 @@ function labanForm1HTML(site, dateVal) {
     '廠商教育訓練與檢查': ['勞工安衛教育訓練', '特殊作業主管', '自動檢查', '急救／搶救設備', '急救箱', '搶救設備'],
   };
   const measureHd = Object.keys(COL).map(k => `<th class="lb-sub" style="width:20%">${k}</th>`).join('');
-  const measureBody = Object.keys(COL).map(k => `<td style="padding:2px 5px;line-height:1.2">${COL[k].map(i => `<span class="lb-ck" style="display:inline-block;margin:0 12px 2px 0;line-height:1.2;white-space:nowrap">${LB_CK} ${appEsc(i)}</span>`).join('')}</td>`).join('');
+  const measureBody = Object.keys(COL).map(k => `<td style="padding:2px 5px;line-height:1.2">${COL[k].map(i => /^其他[:：]?$/.test(i.trim()) ? `<span class="lb-ck" style="display:inline-block;margin:0 2px 2px 0;line-height:1.2;white-space:nowrap">${LB_CK} 其他：</span><span class="lb-wr" style="min-width:56px"></span>` : `<span class="lb-ck" style="display:inline-block;margin:0 12px 2px 0;line-height:1.2;white-space:nowrap">${LB_CK} ${appEsc(i)}</span>`).join('')}</td>`).join('');
   const notes = ['進入工區需配戴安全帽（含帽扣）、識別證及穿工作背心或制服。', '安全設備非經申請核准，並配置監督人員，不得拆除。', '工作地點超過2公尺以上，務必扣掛安全帶且鉤掛點腰部以上。', '臨時配電盤應有漏電斷路器，電線潮濕處及動線架高。', '動火作業應設滅火器，個人防護具應齊全，且2公尺內易燃物應淨空。（若無法淨空，應使用防火毯）', '作業場所隨時保持通風之正常，若有暈眩之現象須立即離開作業場所。', '吊裝作業需具備人、車合格證，應設過捲揚裝置、防滑舌片並檢查鋼索是否良好；作業進行時，需有人員管制交通。', '工程廢棄物應於每日下班前運至指定場所。', '施工區域及物料推放區域，請使用三角錐圍籬，並且依規定格式進行暫存標示。', '作業前作業後請落實安全衛生巡檢，並填寫於承攬商作業安全點檢表內，交由一詮承辦人員備查。', '其它安全衛生注意事項。'];
   return `
   <div class="lb-head">
@@ -6331,13 +6367,13 @@ function labanForm1HTML(site, dateVal) {
       <td class="lb-lbl">工地主任</td><td class="lb-fill">${pm}</td>
     </tr>
     <tr>
-      <td class="lb-lbl" style="height:20px">廠商記錄者</td><td></td>
-      <td class="lb-lbl">作業人數</td><td></td>
+      <td class="lb-lbl" style="height:20px">廠商記錄者</td><td class="lb-fill"></td>
+      <td class="lb-lbl">作業人數</td><td class="lb-fill"></td>
     </tr>
   </table>
   <table class="lb-sec">
     ${Array.from({ length: 4 }).map((_, i) => i === 0
-      ? `<tr><td class="lb-vlbl" rowspan="4" style="width:4%">工作內容</td><td rowspan="4" style="width:30%"></td><td class="lb-vlbl" rowspan="4" style="width:4%">施工人員簽名</td>${'<td style="height:31px"></td>'.repeat(5)}</tr>`
+      ? `<tr><td class="lb-vlbl" rowspan="4" style="width:4%">工作內容</td><td class="lb-blank" rowspan="4" style="width:30%;vertical-align:top;text-align:left"></td><td class="lb-vlbl" rowspan="4" style="width:4%">施工人員簽名</td>${'<td style="height:31px"></td>'.repeat(5)}</tr>`
       : `<tr>${'<td style="height:31px"></td>'.repeat(5)}</tr>`
     ).join('')}
   </table>
@@ -6350,7 +6386,7 @@ function labanForm1HTML(site, dateVal) {
     <tr><td class="lb-blank" style="height:20px"></td></tr>
   </table>
   <table class="lb-sec">
-    <tr><td class="lb-hd" colspan="6">施工危害因素（請勾選）　${LB_CK} NA（無特殊危害）</td></tr>
+    <tr><td class="lb-hd" colspan="6">施工危害因素（請勾選）　<span class="lb-ck lb-na">${LB_CK} NA（無特殊危害）</span></td></tr>
     <tr>
       <th class="lb-sub" style="width:28%">物理性危害</th><th class="lb-sub" style="width:18%">化學性危害</th>
       <th class="lb-sub" style="width:12%">火災危害</th><th class="lb-sub" style="width:12%">缺氧危害</th><th class="lb-sub" style="width:30%">其他</th>
@@ -6360,7 +6396,7 @@ function labanForm1HTML(site, dateVal) {
       <td style="line-height:1.2">${labanChkList(['化學性燒灼傷', '化學物吸入'])}</td>
       <td style="line-height:1.2">${labanChkList(['火災', '爆炸'])}</td>
       <td style="line-height:1.2">${labanChkList(['缺氧'])}</td>
-      <td style="line-height:1.2"><span class="lb-ck">${LB_CK} 其他：</span></td>
+      <td style="line-height:1.2">${labanOther('其他')}</td>
     </tr>
   </table>
   <table class="lb-sec">
@@ -6369,8 +6405,8 @@ function labanForm1HTML(site, dateVal) {
     <tr>${measureBody}</tr>
   </table>
   <table class="lb-sec">
-    <tr><td class="lb-hd">高風險／特殊作業項目（請勾選）　${LB_CK} NA（無高風險作業）</td></tr>
-    <tr><td style="line-height:1.2">${labanChkList(['管路作業（含化學品／酸鹼有機排／不明管線）', '活電接近施工', '局限空間', '五公尺以上高架作業', '高風險區域動火作業', '吊掛作業', '搬運作業（400公斤以上且搬運高度150公分以上）', '一般區域動火作業', '消防中斷作業', '臨時用電作業'])}<span class="lb-ck">${LB_CK} 其他：</span></td></tr>
+    <tr><td class="lb-hd">高風險／特殊作業項目（請勾選）　<span class="lb-ck lb-na">${LB_CK} NA（無高風險作業）</span></td></tr>
+    <tr><td style="line-height:1.2">${labanChkList(['管路作業（含化學品／酸鹼有機排／不明管線）', '活電接近施工', '局限空間', '五公尺以上高架作業', '高風險區域動火作業', '吊掛作業', '搬運作業（400公斤以上且搬運高度150公分以上）', '一般區域動火作業', '消防中斷作業', '臨時用電作業'])}${labanOther('其他')}</td></tr>
   </table>
   <table class="lb-sec">
     <tr><td class="lb-hd">注意事項</td></tr>
