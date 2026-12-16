@@ -6257,6 +6257,7 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 .lb-hd{background:#f3f4f6;color:#374151;font-weight:700;text-align:left;border-left:4px solid #9ca3af;padding:5px 10px}
 .lb-sub{background:#e9edf1;color:#374151;font-weight:600;text-align:center}
 .lb-fill{font-weight:400;color:#000;vertical-align:middle}
+.lb-fed{display:flex;align-items:center;justify-content:flex-start;min-height:1.6em;outline:none}
 .lb-lbl{text-align:center;background:#f1f3f5;color:#374151;vertical-align:middle;font-weight:700}
 .lb-vlbl{writing-mode:vertical-rl;text-orientation:upright;text-align:center;letter-spacing:2px;font-weight:700;background:#e9edf1;color:#374151;white-space:nowrap;vertical-align:middle}
 .lb-ck{display:inline-block;margin:1px 8px 1px 0;font-size:12px;white-space:nowrap}
@@ -6293,8 +6294,23 @@ td,th{border:1px solid #cbd5e1;padding:2px 6px;font-size:12px;vertical-align:top
 (function(){
   if(${noFill}) return;   // 唯讀表單：不啟用任何線上填寫
   // 文字空格、名冊格：可直接打字；但「已自動帶入資料」的 .lb-fill 鎖住不給改
-  document.querySelectorAll('.lb-fill').forEach(function(c){ if(!c.textContent.trim()) c.setAttribute('contenteditable','true'); });
-  document.querySelectorAll('.lb-blank,.lb-ed,.lb-wr').forEach(function(c){ c.setAttribute('contenteditable','true'); });
+  document.querySelectorAll('.lb-fill').forEach(function(c){
+    if(c.textContent.trim()) return;   // 已帶入資料不給改
+    // 空白帶入格：放一個「垂直置中、水平照欄位對齊」的可編輯層，
+    // 空格點下去游標就在高度正中（不會跑到最上面）
+    var ta = getComputedStyle(c).textAlign;
+    var d = document.createElement('div');
+    d.className = 'lb-fed';
+    d.setAttribute('contenteditable','true');
+    d.style.justifyContent = (ta==='center') ? 'center' : (ta==='right'||ta==='end') ? 'flex-end' : 'flex-start';
+    c.appendChild(d);
+  });
+  // 名冊格（.lb-ed）：同樣放垂直置中的可編輯層（置中），空格點下去游標在高度正中
+  document.querySelectorAll('.lb-ed').forEach(function(c){
+    if(c.textContent.trim()){ c.setAttribute('contenteditable','true'); return; }
+    var d=document.createElement('div'); d.className='lb-fed'; d.style.justifyContent='center'; d.setAttribute('contenteditable','true'); c.appendChild(d);
+  });
+  document.querySelectorAll('.lb-blank,.lb-wr').forEach(function(c){ c.setAttribute('contenteditable','true'); });
   // 「其他：」後面打字 → 前面勾選框自動打勾（清空則取消）
   document.querySelectorAll('.lb-wr').forEach(function(w){
     w.addEventListener('input', function(){
@@ -6678,7 +6694,7 @@ function labanForm6HTML(site, dateVal) {
   const proj = appEsc(site.name || site.label || '');
   const addr = appEsc(site.addr || '');
   const item = (n, txt) => `<div style="display:flex;margin-top:5px"><span style="flex-shrink:0;white-space:nowrap">（${n}）</span><div style="flex:1;padding-left:8px">${txt}</div></div>`;
-  const sig = (lbl, tail) => `<div style="margin-top:8px"><span style="display:inline-block;width:5.5em;text-align:justify;text-align-last:justify">${lbl}</span>：<span style="display:inline-block;min-width:230px;border-bottom:1px solid #555">&nbsp;</span>${tail ? '　' + tail : ''}</div>`;
+  const sig = (lbl, tail) => `<div style="margin-top:8px"><span style="display:inline-block;width:5.5em;text-align:justify;text-align-last:justify">${lbl}</span>：<span class="lb-wr" style="min-width:230px;line-height:1.6"></span>${tail ? '　' + tail : ''}</div>`;
   return `
   <div class="lb-head">
     <img src="${DL_LOGO}" style="height:46px" alt="綠源科技">
@@ -6688,7 +6704,7 @@ function labanForm6HTML(site, dateVal) {
   <table>
     <tr><td class="lb-lbl" style="width:16%;height:32px">工程名稱</td><td class="lb-fill">${proj}</td></tr>
     <tr><td class="lb-lbl" style="height:32px">工程地點</td><td class="lb-fill">${addr}</td></tr>
-    <tr><td class="lb-lbl" style="height:32px">施工期間</td><td class="lb-fill">　　　年　　　月　　　日　起　至　　　年　　　月　　　日　止</td></tr>
+    <tr><td class="lb-lbl" style="height:32px">施工期間</td><td style="white-space:nowrap"><span class="lb-wr lb-wc" style="min-width:42px"></span>年<span class="lb-wr lb-wc" style="min-width:30px"></span>月<span class="lb-wr lb-wc" style="min-width:30px"></span>日　起　至<span class="lb-wr lb-wc" style="min-width:42px"></span>年<span class="lb-wr lb-wc" style="min-width:30px"></span>月<span class="lb-wr lb-wc" style="min-width:30px"></span>日　止</td></tr>
     <tr><td class="lb-lbl" style="height:32px">法令依據</td><td class="lb-fill">依職業安全衛生法第25、26、27、28條規定</td></tr>
   </table>
   <table class="lb-sec">
@@ -6708,7 +6724,7 @@ function labanForm6HTML(site, dateVal) {
       ${sig('負責人', '（簽名或用印）　（同簽訂合約方式）')}
       ${sig('地址', '')}
       ${sig('電話', '')}
-      <div style="text-align:center;margin-top:26px">中華民國　　　年　　　月　　　日</div>
+      <div style="text-align:center;margin-top:26px">中華民國<span class="lb-wr lb-wc" style="min-width:48px"></span>年<span class="lb-wr lb-wc" style="min-width:34px"></span>月<span class="lb-wr lb-wc" style="min-width:34px"></span>日</div>
     </td></tr>
   </table>`;
 }
