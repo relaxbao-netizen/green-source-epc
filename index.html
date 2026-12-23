@@ -9603,8 +9603,11 @@ function wbsMapFromSite(s) {
 function renderWbsInputs(useStash) {
   const type = document.getElementById('sf-type').value;
   const cats = wbsCatsFor(type, editingWbsItems);
+  // 權限兩級：改名/新增＝能編輯此案場進度者（工地主任＋管理員）；刪除/恢復預設/匯入＝僅管理員
+  const canAdmin = (typeof canEditSiteFull === 'function') ? canEditSiteFull() : true;   // 刪除/恢復預設
+  const canEditItems = _wbsCanEditItems();                                               // 改名/新增
   const resetBtn = document.getElementById('sf-wbs-reset');
-  if (resetBtn) resetBtn.style.display = (editingWbsItems && editingWbsItems.length) ? '' : 'none';
+  if (resetBtn) resetBtn.style.display = (canAdmin && editingWbsItems && editingWbsItems.length) ? '' : 'none';
   // useStash=true（改名後重繪）時直接用暫存，不從舊 DOM 收集（避免讀到改名前的 key）
   const cur = useStash ? {} : collectWbsDates();
   const dates = Object.keys(cur).length ? cur : (editingWbsDates || {});
@@ -9642,10 +9645,15 @@ function renderWbsInputs(useStash) {
   // 實際完成：可輸入日期，與實際工期雙向連動（改這裡會回算實際工期）
   const aeIn = (nm) => `<input type="date" data-aeinput="${appEsc(nm)}" value="${(dates[nm] && dates[nm].ae) ? String(dates[nm].ae).replace(/\//g, '-') : ''}" oninput="syncActualFromEnd(this);updateDerivedCells()" title="實際完成日：與實際工期連動，填了＝此項已完成" style="width:100%;box-sizing:border-box;font-size:12px;${lkStyle(nm, 'ae')}">`;
   let rows = '';
-  // 可編輯名稱輸入框：點了才顯示框線，改完（blur / Enter）呼叫 renameWbsItem 同步搬移資料
-  const nameIn = (nm, sub) => `<input type="text" data-namefor="${appEsc(nm)}" value="${appEsc(nm)}" onchange="renameWbsItem(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" title="點此可直接改工項名稱" style="width:100%;box-sizing:border-box;text-align:left;font-weight:${sub ? 400 : 700};font-size:${sub ? 12 : 13}px;color:${sub ? 'var(--muted)' : '#0f172a'};border:1px solid transparent;border-radius:4px;background:transparent;padding:2px 4px;cursor:text" onfocus="this.style.borderColor='var(--accent2)';this.style.background='#fff'" onblur="this.style.borderColor='transparent';this.style.background='transparent'">`;
-  // 每列刪除鈕（淡灰 ✕，hover 轉紅）
-  const delBtn = (nm) => `<button type="button" tabindex="-1" data-delitem="${appEsc(nm)}" onclick="deleteWbsItem(this)" title="刪除此工項" style="flex:none;border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:14px;line-height:1;padding:0 2px" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#cbd5e1'">✕</button>`;
+  // 可編輯名稱輸入框（僅管理員）：點了才顯示框線，改完（blur / Enter）呼叫 renameWbsItem 同步搬移資料。
+  // 非管理員（工地主任）→ 名稱改為純文字、不可改。
+  const nameIn = (nm, sub) => canEditItems
+    ? `<input type="text" data-namefor="${appEsc(nm)}" value="${appEsc(nm)}" onchange="renameWbsItem(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" title="點此可直接改工項名稱" style="width:100%;box-sizing:border-box;text-align:left;font-weight:${sub ? 400 : 700};font-size:${sub ? 12 : 13}px;color:${sub ? 'var(--muted)' : '#0f172a'};border:1px solid transparent;border-radius:4px;background:transparent;padding:2px 4px;cursor:text" onfocus="this.style.borderColor='var(--accent2)';this.style.background='#fff'" onblur="this.style.borderColor='transparent';this.style.background='transparent'">`
+    : `<span style="font-weight:${sub ? 400 : 700};font-size:${sub ? 12 : 13}px;color:${sub ? 'var(--muted)' : '#0f172a'};padding:2px 4px">${appEsc(nm)}</span>`;
+  // 每列刪除鈕（淡灰 ✕，hover 轉紅）—僅管理員
+  const delBtn = (nm) => canAdmin
+    ? `<button type="button" tabindex="-1" data-delitem="${appEsc(nm)}" onclick="deleteWbsItem(this)" title="刪除此工項" style="flex:none;border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:14px;line-height:1;padding:0 2px" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#cbd5e1'">✕</button>`
+    : '';
   cats.forEach((cat, ci) => {
     const nameCell = `<td style="white-space:nowrap"><div style="display:flex;align-items:center;gap:2px"><span style="color:var(--accent2);font-weight:700;flex:none">${ci + 1}.</span>${nameIn(cat.name, false)}${delBtn(cat.name)}</div></td>`;
     if (!cat.subs.length) {
@@ -9835,8 +9843,15 @@ function applyWbsImport() {
   document.getElementById('wbs-import-overlay').classList.remove('open');
   renderWbsInputs();  // 保留已填完成率（從現有 DOM 收集）
 }
+// 可否改名/新增工項：能編輯此案場進度者（工地主任＋管理員）；新增案場時僅管理員
+function _wbsCanEditItems() {
+  if (typeof canEditProgress !== 'function') return true;
+  const s = (typeof editingSiteId !== 'undefined' && editingSiteId != null) ? siteById(editingSiteId) : null;
+  return s ? canEditProgress(s) : (typeof isAdmin === 'function' ? isAdmin() : true);
+}
 // 直接在編輯表單的工項名稱格改名：把日期/完成率/工期等以名稱為 key 的資料一起搬移
 function renameWbsItem(inp) {
+  if (!_wbsCanEditItems()) { inp.value = inp.dataset.namefor; return; }
   const oldName = inp.dataset.namefor;
   const newName = (inp.value || '').trim();
   if (!newName) { inp.value = oldName; return; }           // 不給空名
@@ -9878,6 +9893,7 @@ function buildFlatWbsItemsFromGrid() {
 }
 // 在編輯表單直接新增一列工項（名稱預設「新工項」，可立即改名）
 function addWbsItem() {
+  if (!_wbsCanEditItems()) { alert('無此權限。'); return; }
   const dates = collectWbsDates();
   const comp = collectWbsComp();
   let items = (editingWbsItems && editingWbsItems.length)
@@ -9898,6 +9914,7 @@ function addWbsItem() {
 }
 // 刪除一列工項（連同已填日期/完成率一起移除）
 function deleteWbsItem(btn) {
+  if (typeof canEditSiteFull === 'function' && !canEditSiteFull()) { alert('無此權限。'); return; }
   const nm = btn.dataset.delitem;
   if (!confirm(`確定刪除工項「${nm}」？已填的日期與完成率會一併移除。`)) return;
   const dates = collectWbsDates();
@@ -9913,6 +9930,7 @@ function deleteWbsItem(btn) {
   renderWbsInputs(true);
 }
 function resetWbsItems() {
+  if (typeof canEditSiteFull === 'function' && !canEditSiteFull()) { alert('無此權限。'); return; }
   if (!confirm('恢復為此類型的預設工項範本？目前自訂工項會清除。')) return;
   editingWbsItems = null;
   renderWbsInputs();
@@ -9977,6 +9995,7 @@ function openSiteForm(id) {
   document.querySelectorAll('#site-form-overlay .form-grid > .form-field').forEach(el => { el.style.display = progressOnly ? 'none' : ''; });
   document.getElementById('sf-wbs-reset').style.display = 'none';
   const impBtn = document.querySelector('#site-form-overlay [onclick="openWbsImport()"]'); if (impBtn) impBtn.style.display = progressOnly ? 'none' : '';
+  const addBtn = document.querySelector('#site-form-overlay [onclick="addWbsItem()"]'); if (addBtn) addBtn.style.display = '';  // 新增工項：工地主任也可
   document.getElementById('site-form-title').textContent = s ? (progressOnly ? ('📊 更新進度：' + (s.label || s.name)) : '編輯案場') : '＋ 新增案場';
   document.getElementById('sf-delete-btn').style.display = (s && isAdmin()) ? '' : 'none';
   document.getElementById('site-form-error').style.display = 'none';
