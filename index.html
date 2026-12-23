@@ -12880,6 +12880,25 @@ function mascotExSitePool() {
 }
 function mascotExPool() { return MASCOT_EX_BASE.concat(mascotExSitePool()); }
 function mascotShuffle(arr) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1));[a[i], a[j]] = [a[j], a[i]]; } return a; }
+// 字詞相似度（字元 2-gram Jaccard）：讓「聽不懂」時能猜出最接近的題
+function mascotBigrams(s) {
+  s = String(s || '').replace(/[\s？?！!。．.，,、；;：:「」『』（）()~～"'`]/g, '').toLowerCase();
+  const g = new Set();
+  if (s.length <= 1) { if (s) g.add(s); return g; }
+  for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2));
+  return g;
+}
+function mascotSim(aG, bG) { if (!aG.size || !bG.size) return 0; let inter = 0; aG.forEach(x => { if (bG.has(x)) inter++; }); return inter / (aG.size + bG.size - inter); }
+// 從題庫找出與問句最相近的題（供猜答 / 你是不是想問）
+function mascotRank(q, topN) {
+  const qG = mascotBigrams(q);
+  if (!qG.size) return [];
+  const seen = new Set();
+  const ranked = [];
+  mascotExPool().forEach(ex => { if (seen.has(ex)) return; seen.add(ex); ranked.push({ ex, s: mascotSim(qG, mascotBigrams(ex)) }); });
+  ranked.sort((a, b) => b.s - a.s);
+  return ranked.slice(0, topN || 6);
+}
 // 平衡抽樣：約 6 成通用題 + 4 成案場/主任題，確保 chip 每次都是「綜合洞察＋具體案場」的好組合（避免清一色「某案場 進度?」）
 function mascotPickEx(n) {
   const base = mascotShuffle(MASCOT_EX_BASE);
@@ -12894,7 +12913,7 @@ function mascotHelpHTML(unknown) {
   const ex = mascotPickEx(12);
   return head + '<div class="mb-exs">' + ex.map(e => `<span class="mb-ex" onclick="mascotExample('${e.replace(/'/g, "\\'")}')">${e}</span>`).join('') + '</div>';
 }
-function mascotAnswer(q) {
+function mascotAnswer(q, _depth) {
   const S = (typeof sites !== 'undefined' ? sites : []);
   const nm = s => s.label || s.name;
   const sc = (typeof statusDotColor !== 'undefined') ? statusDotColor : { pending:'#64748b', normal:'#16a34a', warn:'#d97706', danger:'#dc2626', done:'#0ea5e9' };
@@ -12947,8 +12966,15 @@ function mascotAnswer(q) {
       }
     }
   }
+  // 時段招呼：早 / 早安 / 午安 / 晚安 / gm 等（整句幾乎只有招呼才觸發，避免「最早開工」被攔）
+  const mascotGreet = () => { const h = new Date().getHours(); const hi = h < 11 ? '早安' : h < 18 ? '午安' : '晚安'; return `${hi}！我是綠源工地小人 👷 想知道工程狀況，直接打字問我，例如「哪些案場落後？」或「進度前三名」。`; };
+  {
+    const qt = Q.trim().replace(/[!！。.~～、,，?？\s]+$/g, '');
+    if (/^(早|早安|早呀|早啊|早上好|午安|中午好|晚安|晚上好|安|哈|hi|hello|hey|yo|gm|gn|morning|good\s*morning)$/i.test(qt)) return mascotGreet();
+  }
   // 打招呼 / 身分 / 道謝
-  if (has('你好', '妳好', '哈囉', '哈嘍', '嗨', 'hello', '安安', '唷', '喲', '在嗎', '有人嗎', 'hey', '哈瞜', '你在嗎', '喂')) return '你好！我是綠源工地小人 👷 想知道工程狀況，直接打字問我，例如「哪些案場落後？」';
+  if (has('早安', '午安', '晚安', '早上好', '晚上好', '中午好')) return mascotGreet();
+  if (has('你好', '妳好', '您好', '哈囉', '哈嘍', '嗨', 'hello', '安安', '唷', '喲', '在嗎', '有人嗎', 'hey', '哈瞜', '你在嗎', '喂', '哈摟', '嗨嗨')) return '你好！我是綠源工地小人 👷 想知道工程狀況，直接打字問我，例如「哪些案場落後？」';
   if (has('你是誰', '你叫', '妳是誰', '自我介紹', '你是什麼', '是機器人', '你誰', '哪位', '你是ai', '你幾歲')) return '我是綠源工地小人 👷 幫你快速查戰情室的案場進度、容量、主任、證照等資料。';
   if (has('謝謝', '感謝', '感恩', '辛苦了', 'thank', '3q', '感激', '甘溫', '阿里加多', '感謝你', '讚啦', '太棒')) return '不客氣，一起加油！有需要再找我 👷';
   // 幫助
@@ -13173,6 +13199,22 @@ function mascotAnswer(q) {
       return r;
     }).join('<hr class="mb-hr">');
   }
+  // 數字門檻：進度/完成率 超過/低於 X%（如「進度超過50%的案場」「完成率低於30%的」）
+  {
+    const pm = Q.match(/(\d{1,3})\s*[%％]/) || Q.match(/(\d{1,3})\s*趴/) || Q.match(/百分之\s*(\d{1,3})/) || (has('進度', '完成', '完成率', '做到', '做了') && has('超過', '以上', '大於', '高於', '低於', '以下', '小於', '少於', '不到', '未滿') ? Q.match(/(\d{1,3})/) : null);
+    if (pm && has('進度', '完成', '完成率', '做到', '做了', '幾趴', '百分')) {
+      const n = Math.min(100, parseInt(pm[1], 10));
+      const lt = has('低於', '以下', '小於', '少於', '不到', '未滿', '還不到', '沒超過', '沒到');
+      const gt = has('超過', '以上', '大於', '高於', '多於', '破', '至少', '超');
+      const act = S.filter(s => s.status !== 'pending'); // 待開工沒進度不納入
+      let l, opTxt;
+      if (lt) { l = act.filter(s => (s.pct || 0) < n); opTxt = `低於 ${n}%`; }
+      else { l = act.filter(s => (s.pct || 0) >= n); opTxt = `${gt ? '超過' : '達'} ${n}%`; }
+      l = l.sort((a, b) => (b.pct || 0) - (a.pct || 0));
+      if (!l.length) return `目前沒有進度${opTxt}的案場。`;
+      return `進度${opTxt}的案場 ${l.length} 案：<br>` + clampList(l.map(s => `• ${goSite(s)} ${Math.round(s.pct || 0)}%`), 15);
+    }
+  }
   // 某主任負責哪些案場（問句含主任姓名）
   {
     const svSrc = (typeof supervisors !== 'undefined' ? supervisors : activeSupervisors());
@@ -13362,12 +13404,17 @@ function mascotAnswer(q) {
       return `容量最大：${goSite(t)}（光電 ${t.mw || 0} kWp${t.mwh ? `、儲能 ${t.mwh} kWh` : ''}）`;
     }
   }
-  // 進度排行榜（前幾名）
-  if (has('排行', '排名', '前三', '前幾', '前3', 'top', '名次', '進度排', '排序', '前五', '前5', '進度前', '誰前面')) {
-    const actS = S.filter(s => s.status !== 'done' && s.status !== 'pending').sort((a, b) => (b.pct || 0) - (a.pct || 0));
+  // 進度排行榜（前幾名；可指定名次，如「前10名」「排行前三」「後5名」）
+  if (has('排行', '排名', '前三', '前幾', '前3', 'top', '名次', '進度排', '排序', '前五', '前5', '進度前', '誰前面', '墊底', '最後幾', '倒數')) {
+    const cn = { '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
+    const numM = Q.match(/(?:前|後|倒數|top)\s*(\d{1,2})/i) || Q.match(/(?:前|後|倒數)\s*([一二兩三四五六七八九十])/);
+    let reqN = numM ? (parseInt(numM[1], 10) || cn[numM[1]] || 5) : 5;
+    const fromBottom = has('墊底', '倒數', '最後', '後幾', '後三', '後五', '最差', '最落後的前');
+    let actS = S.filter(s => s.status !== 'done' && s.status !== 'pending').sort((a, b) => (b.pct || 0) - (a.pct || 0));
     if (!actS.length) return '目前沒有進行中的案場。';
-    const n = Math.min(5, actS.length);
-    return `進度排行（前 ${n}）：<br>` + actS.slice(0, n).map((s, i) => `${i + 1}. ${goSite(s)} ${Math.round(s.pct || 0)}%`).join('<br>');
+    if (fromBottom) actS = actS.slice().reverse();
+    const n = Math.min(reqN, actS.length);
+    return `進度${fromBottom ? '倒數' : '排行'}（${fromBottom ? '最後' : '前'} ${n}）：<br>` + actS.slice(0, n).map((s, i) => `${i + 1}. ${goSite(s)} ${Math.round(s.pct || 0)}%`).join('<br>');
   }
   // 儲能／光電案場清單
   if (has('儲能') && has('案場', '案子', '工地', '工程', '有哪些', '哪些', '清單', '列出', '幾個', '哪幾個') && !has('容量', '多少', '總', 'kw')) {
@@ -13474,8 +13521,21 @@ function mascotAnswer(q) {
     const active = S.filter(s => s.status !== 'done' && s.status !== 'pending').length;
     return `目前共 ${S.length} 個案場：執行中 ${active}、待開工 ${S.filter(s => s.status === 'pending').length}、已完工 ${S.filter(s => s.status === 'done').length}。`;
   }
-  // 聽不懂 → 先給整體概況，再附可問範例
+  // 聽不懂 → 先用相似度「猜」：很像就直接猜答；有點像就給「你是不是想問」；都不像才給概況＋範例
   {
+    const ranked = (!_depth && typeof mascotRank === 'function') ? mascotRank(q, 6) : [];
+    const best = ranked[0];
+    // 高度相似（且明顯勝過其他）→ 直接猜答，_depth 防止無限遞迴
+    if (best && best.s >= 0.5 && (!ranked[1] || best.s - ranked[1].s >= 0.08)) {
+      const ans = mascotAnswer(best.ex, 1);
+      return `<div style="color:var(--muted);font-size:11.5px;margin-bottom:4px">我猜你是想問：「${esc(best.ex)}」</div>` + ans;
+    }
+    // 有點像 → 列最接近的幾題讓你點
+    const near = ranked.filter(r => r.s >= 0.16).map(r => r.ex);
+    if (near.length) {
+      return `這題我不太確定 🤔 你是不是想問：<div class="mb-exs">` + near.map(e => `<span class="mb-ex" onclick="mascotExample('${e.replace(/'/g, "\\'")}')">${esc(e)}</span>`).join('') + '</div>';
+    }
+    // 完全對不上 → 概況 + 隨機範例
     const act = S.filter(s => s.status !== 'done' && s.status !== 'pending');
     const avg = act.length ? Math.round(act.reduce((a, s) => a + (s.pct || 0), 0) / act.length) : 0;
     const rush = (typeof mascotRushItems === 'function') ? mascotRushItems().length : 0;
