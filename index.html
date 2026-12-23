@@ -1296,7 +1296,8 @@ body.modal-open { overflow: hidden; }
         <div style="grid-column:1/-1">
           <div style="display:flex;align-items:center;margin:6px 0 4px;border-top:1px solid var(--border);padding-top:10px">
             <span style="font-size:12px;font-weight:700;color:var(--muted)">WBS 施工項目（填各項日期，完成率/工期/進度自動計算）</span>
-            <button type="button" class="btn-secondary" style="margin-left:auto;padding:3px 10px;font-size:11px" onclick="openWbsImport()">📋 匯入工項</button>
+            <button type="button" class="btn-secondary" style="margin-left:auto;padding:3px 10px;font-size:11px" onclick="addWbsItem()">＋ 新增工項</button>
+            <button type="button" class="btn-secondary" style="margin-left:6px;padding:3px 10px;font-size:11px" onclick="openWbsImport()">📋 匯入工項</button>
             <button type="button" id="sf-wbs-reset" class="btn-secondary" style="margin-left:6px;padding:3px 10px;font-size:11px;display:none" onclick="resetWbsItems()">🔄 恢復預設</button>
           </div>
           <div id="sf-wbs-grid"></div>
@@ -9599,14 +9600,15 @@ function wbsMapFromSite(s) {
 }
 
 // 渲染 WBS 輸入表格：施工項目｜預計開始｜預計工期(輸入)｜實際開始｜實際工期(自動)｜完成率%(選填覆寫)
-function renderWbsInputs() {
+function renderWbsInputs(useStash) {
   const type = document.getElementById('sf-type').value;
   const cats = wbsCatsFor(type, editingWbsItems);
   const resetBtn = document.getElementById('sf-wbs-reset');
   if (resetBtn) resetBtn.style.display = (editingWbsItems && editingWbsItems.length) ? '' : 'none';
-  const cur = collectWbsDates();
+  // useStash=true（改名後重繪）時直接用暫存，不從舊 DOM 收集（避免讀到改名前的 key）
+  const cur = useStash ? {} : collectWbsDates();
   const dates = Object.keys(cur).length ? cur : (editingWbsDates || {});
-  const curC = collectWbsComp();
+  const curC = useStash ? {} : collectWbsComp();
   const comp = Object.keys(curC).length ? curC : (editingWbsComp || {});
   const dv = (nm, f) => { const o = dates[nm]; const v = o && o[f]; return v ? String(v).replace(/\//g, '-') : ''; };
   // 人工改過(鎖定)的欄位 → 數字用琥珀色，和系統自動值區分（僅視覺，仍可編輯）
@@ -9640,13 +9642,19 @@ function renderWbsInputs() {
   // 實際完成：可輸入日期，與實際工期雙向連動（改這裡會回算實際工期）
   const aeIn = (nm) => `<input type="date" data-aeinput="${appEsc(nm)}" value="${(dates[nm] && dates[nm].ae) ? String(dates[nm].ae).replace(/\//g, '-') : ''}" oninput="syncActualFromEnd(this);updateDerivedCells()" title="實際完成日：與實際工期連動，填了＝此項已完成" style="width:100%;box-sizing:border-box;font-size:12px;${lkStyle(nm, 'ae')}">`;
   let rows = '';
+  // 可編輯名稱輸入框：點了才顯示框線，改完（blur / Enter）呼叫 renameWbsItem 同步搬移資料
+  const nameIn = (nm, sub) => `<input type="text" data-namefor="${appEsc(nm)}" value="${appEsc(nm)}" onchange="renameWbsItem(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" title="點此可直接改工項名稱" style="width:100%;box-sizing:border-box;text-align:left;font-weight:${sub ? 400 : 700};font-size:${sub ? 12 : 13}px;color:${sub ? 'var(--muted)' : '#0f172a'};border:1px solid transparent;border-radius:4px;background:transparent;padding:2px 4px;cursor:text" onfocus="this.style.borderColor='var(--accent2)';this.style.background='#fff'" onblur="this.style.borderColor='transparent';this.style.background='transparent'">`;
+  // 每列刪除鈕（淡灰 ✕，hover 轉紅）
+  const delBtn = (nm) => `<button type="button" tabindex="-1" data-delitem="${appEsc(nm)}" onclick="deleteWbsItem(this)" title="刪除此工項" style="flex:none;border:none;background:transparent;color:#cbd5e1;cursor:pointer;font-size:14px;line-height:1;padding:0 2px" onmouseover="this.style.color='#dc2626'" onmouseout="this.style.color='#cbd5e1'">✕</button>`;
   cats.forEach((cat, ci) => {
-    const nameCell = `<td style="font-weight:700;white-space:nowrap"><span style="color:var(--accent2);margin-right:6px">${ci + 1}.</span>${cat.name}</td>`;
+    const nameCell = `<td style="white-space:nowrap"><div style="display:flex;align-items:center;gap:2px"><span style="color:var(--accent2);font-weight:700;flex:none">${ci + 1}.</span>${nameIn(cat.name, false)}${delBtn(cat.name)}</div></td>`;
     if (!cat.subs.length) {
       rows += `<tr style="border-top:1px solid var(--border)">${nameCell}<td>${dIn(cat.name, 'ps')}</td><td>${pdIn(cat.name)}</td>${peCell(cat.name)}<td>${dIn(cat.name, 'as')}</td><td>${adIn(cat.name)}</td><td>${aeIn(cat.name)}</td><td>${cIn(cat.name)}</td></tr>`;
     } else {
-      rows += `<tr style="border-top:1px solid var(--border)">${nameCell}<td colspan="7" style="color:var(--muted);font-size:12px">（填各子項）</td></tr>`;
-      cat.subs.forEach(sub => { const nm = typeof sub === 'string' ? sub : sub.name; rows += `<tr style="background:#fafafa"><td style="padding-left:28px;font-size:12px;color:var(--muted);white-space:nowrap">└ ${nm}</td><td>${dIn(nm, 'ps')}</td><td>${pdIn(nm)}</td>${peCell(nm)}<td>${dIn(nm, 'as')}</td><td>${adIn(nm)}</td><td>${aeIn(nm)}</td><td>${cIn(nm)}</td></tr>`; });
+      // 巢狀範本：類別名稱不給改（改子項時會自動攤平成自訂工項）
+      const catCell = `<td style="font-weight:700;white-space:nowrap"><span style="color:var(--accent2);margin-right:6px">${ci + 1}.</span>${cat.name}</td>`;
+      rows += `<tr style="border-top:1px solid var(--border)">${catCell}<td colspan="7" style="color:var(--muted);font-size:12px">（填各子項）</td></tr>`;
+      cat.subs.forEach(sub => { const nm = typeof sub === 'string' ? sub : sub.name; rows += `<tr style="background:#fafafa"><td style="padding-left:24px;white-space:nowrap"><div style="display:flex;align-items:center;gap:2px"><span style="color:var(--muted);flex:none">└</span>${nameIn(nm, true)}${delBtn(nm)}</div></td><td>${dIn(nm, 'ps')}</td><td>${pdIn(nm)}</td>${peCell(nm)}<td>${dIn(nm, 'as')}</td><td>${adIn(nm)}</td><td>${aeIn(nm)}</td><td>${cIn(nm)}</td></tr>`; });
     }
   });
   const totalRow = `<tr style="border-top:2px solid var(--border);font-weight:700"><td style="color:var(--accent2);white-space:nowrap">總工期</td><td></td><td data-total-pd style="text-align:center;color:var(--accent2);white-space:nowrap">—</td><td></td><td></td><td data-total-ad style="text-align:center;color:var(--accent2);white-space:nowrap">—</td><td></td><td></td></tr>`;
@@ -9825,12 +9833,89 @@ function applyWbsImport() {
   if (!items.length) { errEl.textContent = '請至少輸入一個工項'; errEl.style.display = 'block'; return; }
   editingWbsItems = items;
   document.getElementById('wbs-import-overlay').classList.remove('open');
-  renderWbsInputs(collectWbsInputs());  // 保留已填完成率
+  renderWbsInputs();  // 保留已填完成率（從現有 DOM 收集）
+}
+// 直接在編輯表單的工項名稱格改名：把日期/完成率/工期等以名稱為 key 的資料一起搬移
+function renameWbsItem(inp) {
+  const oldName = inp.dataset.namefor;
+  const newName = (inp.value || '').trim();
+  if (!newName) { inp.value = oldName; return; }           // 不給空名
+  if (newName === oldName) { inp.value = oldName; return; } // 沒改
+  // 先收集目前畫面上已填的資料（以舊名為 key）
+  const dates = collectWbsDates();
+  const comp = collectWbsComp();
+  const days = (typeof collectWbsDays === 'function') ? collectWbsDays() : {};
+  // 取得／建立扁平的自訂工項清單（範本巢狀 → 攤平成自訂工項）
+  let items = (editingWbsItems && editingWbsItems.length)
+    ? editingWbsItems.map(it => ({ ...it }))
+    : buildFlatWbsItemsFromGrid();
+  if (items.some(it => it.name === newName)) {
+    alert('已有相同名稱的工項，請換一個名稱。');
+    inp.value = oldName; inp.focus(); return;
+  }
+  const tgt = items.find(it => it.name === oldName);
+  if (tgt) tgt.name = newName; else items.push({ name: newName, weight: 0 });
+  const rekey = (m) => { if (m && Object.prototype.hasOwnProperty.call(m, oldName)) { m[newName] = m[oldName]; delete m[oldName]; } };
+  rekey(dates); rekey(comp); rekey(days);
+  editingWbsItems = items;
+  editingWbsDates = dates;
+  editingWbsComp = comp;
+  if (Object.keys(days).length) editingWbsDays = days;
+  renderWbsInputs(true);  // 用暫存重繪，避免讀到改名前的舊 DOM key
+}
+// 把目前（可能是巢狀範本）的 WBS 攤平成扁平自訂工項，預計工期沿用畫面現值
+function buildFlatWbsItemsFromGrid() {
+  const type = document.getElementById('sf-type').value;
+  const cats = wbsCatsFor(type, editingWbsItems);
+  const pdMap = {};
+  document.querySelectorAll('#sf-wbs-grid input[data-pd]').forEach(i => { if (i.value !== '') pdMap[i.dataset.pd] = Math.max(0, Math.round(Number(i.value) || 0)); });
+  const items = [];
+  cats.forEach(cat => {
+    if (!cat.subs.length) { items.push({ name: cat.name, weight: pdMap[cat.name] != null ? pdMap[cat.name] : (+cat.weight || 0) }); }
+    else cat.subs.forEach(sub => { const nm = typeof sub === 'string' ? sub : sub.name; const dw = typeof sub === 'object' ? (+sub.weight || 0) : 0; items.push({ name: nm, weight: pdMap[nm] != null ? pdMap[nm] : dw }); });
+  });
+  return items;
+}
+// 在編輯表單直接新增一列工項（名稱預設「新工項」，可立即改名）
+function addWbsItem() {
+  const dates = collectWbsDates();
+  const comp = collectWbsComp();
+  let items = (editingWbsItems && editingWbsItems.length)
+    ? editingWbsItems.map(it => ({ ...it }))
+    : buildFlatWbsItemsFromGrid();
+  const names = new Set(items.map(it => it.name));
+  let nm = '新工項', n = 1;
+  while (names.has(nm)) { n++; nm = '新工項' + n; }
+  items.push({ name: nm, weight: 0 });
+  editingWbsItems = items;
+  editingWbsDates = dates;
+  editingWbsComp = comp;
+  renderWbsInputs(true);
+  // 聚焦新列的名稱欄，方便馬上改名
+  const all = document.querySelectorAll('#sf-wbs-grid input[data-namefor]');
+  const last = all[all.length - 1];
+  if (last) { last.scrollIntoView({ block: 'center' }); last.focus(); last.select(); }
+}
+// 刪除一列工項（連同已填日期/完成率一起移除）
+function deleteWbsItem(btn) {
+  const nm = btn.dataset.delitem;
+  if (!confirm(`確定刪除工項「${nm}」？已填的日期與完成率會一併移除。`)) return;
+  const dates = collectWbsDates();
+  const comp = collectWbsComp();
+  let items = (editingWbsItems && editingWbsItems.length)
+    ? editingWbsItems.map(it => ({ ...it }))
+    : buildFlatWbsItemsFromGrid();
+  items = items.filter(it => it.name !== nm);
+  delete dates[nm]; delete comp[nm];
+  editingWbsItems = items;
+  editingWbsDates = dates;
+  editingWbsComp = comp;
+  renderWbsInputs(true);
 }
 function resetWbsItems() {
   if (!confirm('恢復為此類型的預設工項範本？目前自訂工項會清除。')) return;
   editingWbsItems = null;
-  renderWbsInputs({});
+  renderWbsInputs();
 }
 
 // 由 WBS 各項完成率加權計算整體進度
