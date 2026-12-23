@@ -10248,20 +10248,53 @@ function buildSiteDiff(oldS, newRow) {
     const o = norm(oldS ? (oldS[k] != null ? oldS[k] : oldS[ok]) : ''), n = norm(newRow[k]);
     if (o !== n) parts.push(`${labels[k]}「${o || '—'}」→「${n || '—'}」`);
   });
-  // WBS 各工項日期變更（預計開始/完成、實際開始/完成）
   const oDt = (oldS && oldS.wbs_dates) || {}, nDt = newRow.wbs_dates || {};
+  const oC = (oldS && oldS.wbs_comp) || {}, nC = newRow.wbs_comp || {};
+  // WBS 工項清單變更（改名/新增/刪除）：比對「有效工項名稱」（範本展開後的末端項目）
+  const leafNames = (type, items) => {
+    const out = [];
+    try {
+      wbsCatsFor(type, (Array.isArray(items) && items.length) ? items : null).forEach(cat => {
+        if (!cat.subs.length) out.push(cat.name);
+        else cat.subs.forEach(sub => out.push(typeof sub === 'string' ? sub : sub.name));
+      });
+    } catch (e) {}
+    return out;
+  };
+  const oldNames = leafNames(oldS ? (oldS.type || newRow.type) : newRow.type, oldS ? oldS.wbs_items : null);
+  const newNames = leafNames(newRow.type, newRow.wbs_items);
+  const oldSet = new Set(oldNames), newSet = new Set(newNames);
+  let removed = oldNames.filter(n => !newSet.has(n));
+  let added = newNames.filter(n => !oldSet.has(n));
+  // 以「資料指紋」把 刪除+新增 配對成改名（改名會保留該列日期/完成率，指紋相同）
+  const sigOf = (dt, c, nm) => { const d = dt[nm] || {}; return [d.ps || '', d.pe || '', d.as || '', d.ae || '', (c[nm] == null ? '' : c[nm])].join('|'); };
+  const EMPTY_SIG = '||||';
+  const skip = new Set();  // 參與改名/新增/刪除的工項 → 日期/完成率差異不再重複列
+  removed.slice().forEach(r => {
+    const rs = sigOf(oDt, oC, r);
+    const a = added.find(x => sigOf(nDt, nC, x) === rs && rs !== EMPTY_SIG);
+    if (a) {
+      parts.push(`工項改名「${r}」→「${a}」`);
+      removed = removed.filter(x => x !== r); added = added.filter(x => x !== a);
+      skip.add(r); skip.add(a);
+    }
+  });
+  added.forEach(a => { parts.push(`新增工項「${a}」`); skip.add(a); });
+  removed.forEach(r => { parts.push(`刪除工項「${r}」`); skip.add(r); });
+  // WBS 各工項日期變更（預計開始/完成、實際開始/完成）—改名/增刪的項不重複列
   const fLbl = { ps: '預計開始', pe: '預計完成', as: '實際開始', ae: '實際完成' };
   const normD = v => String(v || '').replace(/-/g, '/');
   new Set([...Object.keys(oDt), ...Object.keys(nDt)]).forEach(k => {
+    if (skip.has(k)) return;
     const o = oDt[k] || {}, n = nDt[k] || {};
     ['ps', 'pe', 'as', 'ae'].forEach(f => {
       const ov = normD(o[f]), nv = normD(n[f]);
       if (ov !== nv) parts.push(`${k} ${fLbl[f]}「${ov || '—'}」→「${nv || '—'}」`);
     });
   });
-  // 手動完成率覆寫變更
-  const oC = (oldS && oldS.wbs_comp) || {}, nC = newRow.wbs_comp || {};
+  // 手動完成率覆寫變更—改名/增刪的項不重複列
   new Set([...Object.keys(oC), ...Object.keys(nC)]).forEach(k => {
+    if (skip.has(k)) return;
     const o = (oC[k] == null || oC[k] === '') ? '—' : oC[k] + '%', n = (nC[k] == null || nC[k] === '') ? '—' : nC[k] + '%';
     if (o !== n) parts.push(`${k} 手動完成率「${o}」→「${n}」`);
   });
