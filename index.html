@@ -12804,7 +12804,19 @@ const MASCOT_EX_BASE = [
   // ── 容量 / 清單 / 地區（再補充）──
   '總發電容量', '光電總裝置量', '儲能總裝置量', '案場總數', '進行中案場清單', '完工案場清單', '待開工清單', '中部的案場', '北部有幾案', '南部有幾案',
   // ── 施工日誌（再補充）──
-  '本月日誌繳交狀況', '施工日誌誰沒交', '哪些案場日誌逾期', '日誌逾期名單', '工具箱會議缺繳', '施工日誌催繳清單', '誰的日誌遲交'
+  '本月日誌繳交狀況', '施工日誌誰沒交', '哪些案場日誌逾期', '日誌逾期名單', '工具箱會議缺繳', '施工日誌催繳清單', '誰的日誌遲交',
+  // ── 落後最多 / 排行（新）──
+  '落後最多的案場', '哪個案場落後最多', '落後排行', '哪些落後最嚴重', '落後最兇的是誰', '落後前三名',
+  // ── 業主 統計 / 排行（新）──
+  '有哪些業主', '業主清單', '幾個業主', '哪個業主案場最多', '業主排行', '業主統計', '各業主幾案',
+  // ── 縣市 / 區域 分布（新）──
+  '各縣市幾案', '案場縣市分布', '哪個縣市最多案', '案場分布', '各區域幾案', '案場集中在哪',
+  // ── 類型 分布（新）──
+  '各類型幾案', '光電幾案儲能幾案', '案場類型分布', '類型比例', '光電跟儲能各幾案',
+  // ── 近期 完工 / 開工（新）──
+  '這週要完工的案場', '本月要完工的', '近期完工的案場', '這個月哪些要完工', '最近要開工的', '本月要開工的案場', '接下來要完工的', '這週有哪些完工',
+  // ── 複合問題：地區/類型/業主 × 狀態（新）──
+  '高雄落後的案場', '南部有沒有逾期的', '台中哪些完工了', '北部還沒開工的', '儲能案場誰在趕工', '光電案場有落後的嗎', '東元有逾期的嗎', '高雄進行中的案場', '台南完工的案場', '儲能有落後的嗎', '南部在趕工的案場', '光電完工的有哪些'
 ];
 // 依現有資料動態生成案場／主任／業主相關問句（確保都答得出來，且隨資料更新，不用改程式）
 function mascotExSitePool() {
@@ -12843,7 +12855,13 @@ function mascotExSitePool() {
     n => `${n} 何時完工？`, n => `${n} 完工了嗎？`,
     // 類型 / 追加
     n => `${n} 類型？`, n => `${n} 是光電還是儲能？`, n => `${n} 是什麼案？`, n => `${n} 工程類型？`,
-    n => `${n} 有追加款嗎？`, n => `${n} 追加了多少？`, n => `${n} 追加金額？`, n => `${n} 追加紀錄？`
+    n => `${n} 有追加款嗎？`, n => `${n} 追加了多少？`, n => `${n} 追加金額？`, n => `${n} 追加紀錄？`,
+    // 工項明細（未完成/已完成/進行中/最落後）
+    n => `${n} 還有哪些工項沒做？`, n => `${n} 未完成工項？`, n => `${n} 剩哪些沒做？`,
+    n => `${n} 已完成哪些工項？`, n => `${n} 做完哪些了？`, n => `${n} 進行中工項？`,
+    n => `${n} 現在在做哪個工項？`, n => `${n} 最落後的工項？`, n => `${n} 哪個工項要趕？`,
+    // 合約日期
+    n => `${n} 合約開工日？`, n => `${n} 合約完工日？`, n => `${n} 合約工期？`
   ];
   names.forEach(n => siteT.forEach(t => out.push(t(n))));
   // 主任（取自 supervisors＝引擎比對來源，姓名取第一段；排除工程部主管，避免產生對不到的人）
@@ -13036,6 +13054,47 @@ function mascotAnswer(q) {
     const by = {}; recs.forEach(r => { const n = String(r.supervisor || '').split(/\s+/)[0]; (by[n] = by[n] || []).push(place(r)); });
     return '今天派工：<br>' + clampList(Object.keys(by).map(n => `• ${goAsk(n, n + ' 今天在哪')}：${[...new Set(by[n])].map(esc).join('、')}`), 10);
   }
+  // 複合問題：地區/縣市/業主/類型 × 狀態（落後/趕工/逾期/完工/待開工/進行中/符合工期）
+  // 僅在「沒有明確命中某案場全名」時啟用（避免把「台積電AP7 落後嗎」這類單一案場問題搶走）
+  {
+    const bestSiteLcs = S.reduce((m, s) => Math.max(m, lcs(qn, normS(s.label || nm(s)))), 0);
+    if (bestSiteLcs < 4) {
+      const CITY_LIST = ['基隆', '台北', '臺北', '新北', '桃園', '新竹', '苗栗', '台中', '臺中', '彰化', '南投', '雲林', '嘉義', '台南', '臺南', '高雄', '屏東', '宜蘭', '花蓮', '台東', '臺東', '澎湖', '金門'];
+      const REGION = { 北部: ['基隆', '台北', '臺北', '新北', '桃園', '新竹', '苗栗'], 中部: ['台中', '臺中', '彰化', '南投', '雲林'], 南部: ['嘉義', '台南', '臺南', '高雄', '屏東'], 東部: ['宜蘭', '花蓮', '台東', '臺東'] };
+      // 篩選維度
+      let filterFn = null, filterLabel = '';
+      const cityHit = CITY_LIST.find(c => Q.includes(c));
+      const regionHit = Object.keys(REGION).find(k => Q.includes(k));
+      const owners = [...new Set(S.map(s => s.owner).filter(Boolean))];
+      let ownerHit = owners.find(o => normS(o).length >= 2 && qn.includes(normS(o)));
+      if (!ownerHit) {  // 放寬：有多案的業主可用名稱前兩字比對（如「東元」對「東元電機」）
+        const multi = owners.filter(o => S.filter(s => s.owner === o).length >= 2);
+        ownerHit = multi.find(o => { const k = normS(o).slice(0, 2); return k.length >= 2 && qn.includes(k); });
+      }
+      const typePv = has('光電', '太陽能'), typeSt = has('儲能');
+      if (cityHit) { filterFn = s => String(s.addr || '').includes(cityHit) || String(s.addr || '').includes(cityHit.replace('臺', '台')) || String(s.addr || '').includes(cityHit.replace('台', '臺')); filterLabel = cityHit.replace('臺', '台'); }
+      else if (regionHit) { filterFn = s => REGION[regionHit].some(c => String(s.addr || '').includes(c)); filterLabel = regionHit; }
+      else if (ownerHit) { filterFn = s => s.owner === ownerHit; filterLabel = ownerHit; }
+      else if (typeSt && !typePv) { filterFn = s => s.type.includes('儲能'); filterLabel = '儲能案場'; }
+      else if (typePv && !typeSt) { filterFn = s => s.type.includes('太陽能') || s.type === 'PV'; filterLabel = '光電案場'; }
+      // 狀態維度（較專一者優先）
+      let condFn = null, condLabel = '';
+      const rushIds = new Set(((typeof mascotRushItems === 'function') ? mascotRushItems() : []).map(it => it.siteId));
+      if (has('趕工', '要趕', '在趕', '加班', '要衝', '急件', '要催')) { condFn = s => rushIds.has(s.id); condLabel = '需趕工'; }
+      else if (has('逾期', '超過完工', '過了完工', '拖過', '延誤完工')) { condFn = s => s.status !== 'done' && s.status !== 'pending' && isOverdue(siteEndDate(s)); condLabel = '逾期'; }
+      else if (has('落後', '紅燈', '黃燈', '橘燈', '來不及', '進度慢', '有狀況', '要注意', '快不行')) { condFn = s => s.status === 'danger' || s.status === 'warn'; condLabel = '落後／即將落後'; }
+      else if (has('待開工', '還沒開工', '未開工', '沒開工', '還沒動工', '尚未開工', '還沒進場')) { condFn = s => s.status === 'pending'; condLabel = '待開工'; }
+      else if (has('完工', '已完成', '結案', '做完', '完成的', '蓋好')) { condFn = s => s.status === 'done'; condLabel = '已完工'; }
+      else if (has('進行中', '執行中', '施工中', '在蓋', '還在做', '正在施工', '還在蓋')) { condFn = s => s.status !== 'done' && s.status !== 'pending'; condLabel = '進行中'; }
+      else if (has('符合工期', '正常', '準時', '綠燈', '沒問題', '順利', '沒落後')) { condFn = s => s.status === 'normal'; condLabel = '符合工期'; }
+      // 兩個維度都成立才算複合問題
+      if (filterFn && condFn) {
+        const l = S.filter(s => filterFn(s) && condFn(s));
+        if (!l.length) return `${esc(filterLabel)} 目前沒有${esc(condLabel)}的案場。`;
+        return `${esc(filterLabel)} ${esc(condLabel)} ${l.length} 案：<br>${list2(l)}`;
+      }
+    }
+  }
   // 特定案場（名稱比對：最長共同子字串≥3，或案場名前兩字出現在問句）
   const scored = S.map(s => {
     const candN = normS(s.label || nm(s));
@@ -13058,6 +13117,32 @@ function mascotAnswer(q) {
       if (has('業務', '誰談', '誰接', '誰簽', '誰的業務')) return `${head} 案場業務：${esc(s.sales || '—')}`;
       if (has('地址', '在哪', '哪裡', '位置', '地點', '縣市', '哪個縣', '哪個市', '地方', '坐落', '位子', '哪個區', '怎麼去', '住址')) return `${head} 地址：${esc(s.addr || '—')}`;
       if (has('類型', '哪種', '什麼案', '是什麼', '太陽能還是', '光電還是', '做什麼', '什麼工程', '哪類', '太陽能嗎', '儲能嗎')) return `${head} 類型：${esc(s.type || '—')}`;
+      // 合約開工／完工日（與「實際開工／預計完工」區分）
+      if (has('合約') && has('開工', '完工', '日期', '工期', '簽約', '合約日', '約定')) {
+        return `${head}<br>合約開工日：${esc(s.contract_start || '—')}<br>合約完工日：${esc(s.contract_end || '—')}`;
+      }
+      // 工項明細（未完成／已完成／進行中／最落後）—有加條件才走這，否則落到下面的「工項數」
+      if (has('工項', '工序', '項目', '步驟', '工程項目')) {
+        const leaves = (() => { const out = []; ((typeof wbsScheduleTree === 'function' ? wbsScheduleTree(s) : []) || []).forEach(c => { if (c.subs && c.subs.length) c.subs.forEach(x => out.push({ name: x.name, pct: x.pct, planPct: x.planPct })); else out.push({ name: c.name, pct: c.catPct, planPct: c.planPct }); }); return out; })();
+        if (leaves.length) {
+          if (has('未完成', '沒做', '還沒做', '還沒完成', '剩哪', '還剩', '還有哪些', '待完成', '沒完成', '尚未完成', '剩下', '哪些還沒', '還沒蓋', '沒蓋')) {
+            const un = leaves.filter(x => (x.pct || 0) < 100);
+            return un.length ? `${head} 未完成 ${un.length} 項：<br>` + clampList(un.map(x => `• ${esc(x.name)}（${Math.round(x.pct || 0)}%）`), 12) : `${head}：所有工項都已完成 ✅`;
+          }
+          if (has('已完成', '完成哪', '做完', '做好的', '哪些完成', '完成的工項', '完成了哪', '蓋好哪')) {
+            const dn = leaves.filter(x => (x.pct || 0) >= 100);
+            return dn.length ? `${head} 已完成 ${dn.length} 項：<br>` + clampList(dn.map(x => `• ${esc(x.name)}`), 12) : `${head}：目前還沒有完成的工項。`;
+          }
+          if (has('進行中', '正在做', '在做哪', '做到哪個', '目前工項', '現在做', '哪個工項在', '進行到哪', '現在在做')) {
+            const ing = leaves.filter(x => (x.pct || 0) > 0 && (x.pct || 0) < 100);
+            return ing.length ? `${head} 進行中 ${ing.length} 項：<br>` + ing.map(x => `• ${esc(x.name)}（${Math.round(x.pct || 0)}%）`).join('<br>') : `${head}：目前沒有進行中的工項。`;
+          }
+          if (has('最落後', '最該趕', '最急', '哪個落後', '哪項落後', '最拖', '哪個工項最', '最慢的工項', '要趕的工項', '哪項最慢')) {
+            const lag = leaves.map(x => ({ nm: x.name, gap: Math.round((x.planPct || 0) - (x.pct || 0)) })).filter(x => x.gap > 0).sort((a, b) => b.gap - a.gap);
+            return lag.length ? `${head} 最落後工項：<br>` + lag.slice(0, 5).map(x => `• ${esc(x.nm)}（落後 ${x.gap}%）`).join('<br>') : `${head}：目前沒有落後的工項 👍`;
+          }
+        }
+      }
       if (has('幾個工項', '工項', '幾項', '項目', '幾個項目', '多少項', '工序')) { const tree = (typeof wbsScheduleTree === 'function' ? wbsScheduleTree(s) : []) || []; const n = tree.reduce((a, c) => a + (c.subs && c.subs.length ? c.subs.length : 1), 0); return `${head} 共 ${n} 個工項`; }
       if (has('開工多久', '做多久', '幾天了', '施工多久', '多久了', '施工幾天', '蓋多久', '做幾天')) { const sd = siteStartDate(s); if (!sd) return `${head}：尚未開工`; const days = Math.max(0, Math.round((Date.now() - new Date(sd.replace(/\//g, '-')).getTime()) / 86400000)); return `${head} 自 ${esc(sd)} 開工，約 ${days} 天`; }
       if (has('開工', '動工', '進場', '什麼時候開', '何時開', '幾號開', '開了嗎', '開始了嗎', '動了嗎', '幾時開', '何時動')) return `${head} 實際開工日：${esc(siteStartDate(s) || '尚未開工')}`;
@@ -13203,6 +13288,59 @@ function mascotAnswer(q) {
     const items = (typeof insAlerts === 'function') ? insAlerts() : [];
     if (!items.length) return '✅ 目前沒有即將到期的保險。';
     return `保險提醒（${items.length} 筆）：<br>` + clampList(items.map(it => `• ${goSite(it.site)}（${esc(it.label)}）<b style="color:var(--danger)">${it.st.level === 'expired' ? '已逾期 ' : '剩 '}${it.st.durText}</b>`), 8);
+  }
+  // 落後最多 / 落後排行（依落後幅度彙總到案場）
+  if (has('落後') && has('最多', '排行', '排名', '最嚴重', '前幾', '前三', '誰落後最', '哪個落後最', '落後最大', '哪些落後最', '落後最兇')) {
+    const rush = (typeof mascotRushItems === 'function') ? mascotRushItems() : [];
+    if (!rush.length) return '✅ 目前沒有落後的工項。';
+    const by = new Map(); rush.forEach(it => { const c = by.get(it.siteId); if (!c || it.gap > c.gap) by.set(it.siteId, { siteId: it.siteId, site: it.site, gap: it.gap, name: it.name }); });
+    const arr = [...by.values()].sort((a, b) => b.gap - a.gap).slice(0, 8);
+    return `落後最多的案場：<br>` + arr.map((x, i) => `${i + 1}. ${x.siteId != null ? goSiteById(x.siteId, x.site) : esc(x.site)}（${esc(x.name)} 落後 ${x.gap}%）`).join('<br>');
+  }
+  // 業主 統計 / 排行 / 清單
+  if (has('業主', '客戶', '甲方', '業主們') && has('有哪些', '哪些', '幾個', '幾位', '幾家', '清單', '名單', '排行', '排名', '最多', '統計', '分布', '各業主', '多少業主', '有幾', '幾間')) {
+    const by = {}; S.forEach(s => { const o = s.owner || '未指定'; (by[o] = by[o] || []).push(s); });
+    const arr = Object.entries(by).sort((a, b) => b[1].length - a[1].length);
+    const oLink = o => o === '未指定' ? esc(o) : goAsk(o, o + ' 的案場');  // 點業主→列該業主案場
+    if (has('最多', '排行', '排名')) return `案場最多的業主：<br>` + arr.slice(0, 8).map(([o, l], i) => `${i + 1}. ${oLink(o)}（${l.length} 案）`).join('<br>');
+    return `業主共 ${arr.length} 家：<br>` + clampList(arr.map(([o, l]) => `• ${oLink(o)}（${l.length} 案）`), 12);
+  }
+  // 各縣市 分布 / 哪個縣市最多
+  if (has('縣市', '地區', '區域', '分布', '分佈') && has('各', '幾', '多少', '分布', '分佈', '統計', '最多', '排行', '哪縣市', '哪個縣市', '哪個區', '哪區', '集中', '分散')) {
+    const CITY_LIST = ['基隆', '台北', '臺北', '新北', '桃園', '新竹', '苗栗', '台中', '臺中', '彰化', '南投', '雲林', '嘉義', '台南', '臺南', '高雄', '屏東', '宜蘭', '花蓮', '台東', '臺東', '澎湖', '金門'];
+    const cityOf = s => { const a = String(s.addr || ''); const c = CITY_LIST.find(x => a.includes(x)); return c ? c.replace('臺', '台') : '其他'; };
+    const by = {}; S.forEach(s => { const c = cityOf(s); by[c] = (by[c] || 0) + 1; });
+    const arr = Object.entries(by).sort((a, b) => b[1] - a[1]);
+    const cLink = c => c === '其他' ? esc(c) : goAsk(c, c + '的案場');  // 點縣市→列該縣市案場
+    return `案場縣市分布（共 ${S.length} 案）：<br>` + arr.map(([c, n]) => `• ${cLink(c)}：${n} 案`).join('<br>');
+  }
+  // 各類型 分布（光電 / 儲能 / 其他）
+  if ((has('類型', '種類') && has('各', '幾', '多少', '分別', '統計', '分布', '分佈', '哪種多', '比例')) || has('光電幾案', '儲能幾案', '光電多少案', '儲能多少案', '光電還是儲能多')) {
+    const pv = S.filter(s => s.type.includes('太陽能') || s.type === 'PV').length;
+    const stC = S.filter(s => s.type.includes('儲能')).length;
+    const both = S.filter(s => s.type.includes('太陽能') && s.type.includes('儲能')).length;
+    const other = S.filter(s => !s.type.includes('太陽能') && !s.type.includes('儲能') && s.type !== 'PV').length;
+    let r = `案場類型分布（共 ${S.length} 案）：<br>• ${goAsk('光電／太陽能', '光電案場有哪些')} ${pv} 案<br>• ${goAsk('儲能', '儲能案場有哪些')} ${stC} 案`;
+    if (both) r += `（含光電＋儲能 ${both} 案）`;
+    if (other) r += `<br>• 其他（儀電配管等）${other} 案`;
+    return r;
+  }
+  // 近期 完工 / 開工（時間範圍：這週 / 本月 / 近期）
+  if (has('這週', '本週', '這星期', '這個月', '本月', '最近', '近期', '接下來', '未來', '月底') && has('完工', '交屋', '結案', '完成', '開工', '動工', '進場', '要好', '要交')) {
+    const parseD = d => { const t = new Date(String(d || '').replace(/\//g, '-')); return isNaN(t) ? null : t; };
+    const now = new Date(); const today = new Date(now.toISOString().slice(0, 10));
+    let days = 30, label = '近 30 天';
+    if (has('這週', '本週', '這星期')) { days = 7; label = '這週（7 天內）'; }
+    else if (has('這個月', '本月', '月底')) { const eom = new Date(now.getFullYear(), now.getMonth() + 1, 0); days = Math.max(1, Math.ceil((eom - today) / 86400000)); label = '本月'; }
+    const limit = new Date(today.getTime() + days * 86400000);
+    const ymd = d => `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    const wantOpen = has('開工', '動工', '進場') && !has('完工', '交屋', '結案', '完成', '要好', '要交');
+    if (wantOpen) {
+      const arr = S.filter(s => s.status === 'pending').map(s => ({ s, d: parseD(siteStartDate(s) || s.contract_start) })).filter(x => x.d && x.d >= today && x.d <= limit).sort((a, b) => a.d - b.d);
+      return arr.length ? `${label}預計開工 ${arr.length} 案：<br>` + arr.map(x => `• ${goSite(x.s)}（${ymd(x.d)}）`).join('<br>') : `${label}沒有預計開工的案場。`;
+    }
+    const arr = S.filter(s => s.status !== 'done').map(s => ({ s, d: parseD(siteEndDate(s)) })).filter(x => x.d && x.d >= today && x.d <= limit).sort((a, b) => a.d - b.d);
+    return arr.length ? `${label}預計完工 ${arr.length} 案：<br>` + arr.map(x => `• ${goSite(x.s)}（${ymd(x.d)}）`).join('<br>') : `${label}沒有預計完工的案場。`;
   }
   // 進度最高／最低、容量最大（須在「容量（全部）」之前）
   {
