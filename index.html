@@ -13580,6 +13580,40 @@ document.addEventListener('click', function (ev) {
   const m = document.getElementById('mascot');
   if (m && m.classList.contains('open') && !m.contains(ev.target)) m.classList.remove('open');
 });
+
+// ===================== 全站半形括號 () → 全形（）顯示 =====================
+// 只改「顯示用文字節點」，排除 <input>/<textarea>/<select>/<option> 等表單控制項與 <script>/<style>，
+// 所以不會動到使用者輸入值、下拉選項值或存入 Supabase 的原始資料（資料仍是半形，只有畫面顯示全形）。
+(function () {
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'INPUT', 'TEXTAREA', 'SELECT', 'OPTION', 'OPTGROUP']);
+  const inSkip = el => { let e = el; while (e) { if (e.nodeType === 1 && (SKIP.has(e.tagName) || e.isContentEditable)) return true; e = e.parentNode; } return false; };
+  const convNode = n => {
+    const t = n.nodeValue;
+    if (!t || (t.indexOf('(') < 0 && t.indexOf(')') < 0)) return;
+    const nt = t.replace(/\(/g, '（').replace(/\)/g, '）');
+    if (nt !== t) n.nodeValue = nt;   // 轉換後已無半形括號，不會再次觸發自己
+  };
+  const walk = root => {
+    if (!root) return;
+    if (root.nodeType === 3) { if (!inSkip(root.parentNode)) convNode(root); return; }
+    if (root.nodeType !== 1 || inSkip(root)) return;
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => inSkip(n.parentNode) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    let n; while ((n = tw.nextNode())) convNode(n);
+  };
+  const start = () => {
+    walk(document.body);
+    new MutationObserver(muts => {
+      for (const m of muts) {
+        if (m.type === 'characterData') { if (!inSkip(m.target.parentNode)) convNode(m.target); }
+        else if (m.addedNodes) m.addedNodes.forEach(walk);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
 </script>
 </body>
 </html>
