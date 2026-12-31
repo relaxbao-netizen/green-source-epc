@@ -501,7 +501,7 @@ a.ac-phone:hover { background: #f1f5f9; color: var(--accent, #0891b2); }
   height: 36px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
 }
 /* 分頁膠囊統一 36px 高：申請簽核子分頁、工程進度篩選、器具/制服子分頁 */
-#app-subtabs .tab-btn, .tab-row .tab-btn, #equip-subtabs .tab-btn, #dl-subtabs .tab-btn {
+#app-subtabs .tab-btn, .tab-row .tab-btn, #equip-subtabs .tab-btn, #dl-subtabs .tab-btn, #okr-subtabs .tab-btn {
   height: 36px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
 }
 /* 行程表月份導覽：圓形箭頭鈕 */
@@ -1047,8 +1047,8 @@ body.modal-open { overflow: hidden; }
 
 <!-- ===== OKR ===== -->
 <div id="page-okr" class="page">
-  <div class="section-title">工程部 OKR</div>
-  <div style="display:flex;align-items:center;gap:6px;margin-bottom:14px">
+  <div class="section-title">工程管理部 OKR</div>
+  <div id="okr-subtabs" style="display:flex;align-items:center;gap:6px;margin-bottom:14px">
     <button id="okr-tab-2027" class="tab-btn active" onclick="renderOKR('2027',this)">2027</button>
     <button id="okr-tab-2026" class="tab-btn" onclick="renderOKR('2026',this)">2026</button>
   </div>
@@ -6184,13 +6184,13 @@ function renderOKR(year, btn){
   const allS=[]; data.objectives.forEach(o=>o.krs.forEach(k=>{ if(typeof k.score==='number') allS.push(k.score); }));
   const yearAvg=avg(allS);
   let html = (scored&&yearAvg!=null)
-    ? `<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="font-size:13px;color:var(--muted)">${year} 年度整體達成</span>${scoreBadge(yearAvg)}<span style="font-size:12px;color:var(--muted)">（Key Result 平均，滿分 100）</span></div>`
+    ? `<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="font-size:13px;color:var(--muted)">${year} 年度整體達成</span>${scoreBadge(yearAvg)}<span style="font-size:12px;color:var(--muted)">（關鍵結果平均，滿分 100）</span></div>`
     : `<div class="card" style="margin-bottom:14px;font-size:13px;color:var(--muted)">${year} 年度目標（進行中，尚未評分）</div>`;
   data.objectives.forEach(o=>{
     const oAvg=avg(o.krs.filter(k=>typeof k.score==='number').map(k=>k.score));
     html += `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden">
       <div style="display:flex;align-items:center;gap:10px;background:#059669;color:#fff;padding:12px 16px">
-        <span style="font-weight:700;font-size:13px;background:rgba(255,255,255,.2);border-radius:6px;padding:2px 8px;white-space:nowrap">O${o.no}</span>
+        <span style="font-weight:700;font-size:13px;background:rgba(255,255,255,.2);border-radius:6px;padding:2px 8px;white-space:nowrap">目標 ${o.no}</span>
         <span style="font-weight:700;font-size:15px;flex:1">${esc(o.title)}</span>
         ${(scored&&oAvg!=null)?scoreBadge(oAvg):''}
       </div>
