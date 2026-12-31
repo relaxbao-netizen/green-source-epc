@@ -804,6 +804,7 @@ body.modal-open { overflow: hidden; }
   <button class="nav-btn"        data-page="approval" onclick="showPage('approval',this)">📝 工程／物料申請</button>
   <button class="nav-btn"        data-page="equip"    onclick="showPage('equip',this)">📦 領用管理</button>
   <button class="nav-btn"        data-page="advanced" onclick="showPage('advanced',this)">📈 進階分析</button>
+  <button class="nav-btn"        data-page="okr"      onclick="showPage('okr',this)">🎯 OKR</button>
   <div class="nav-right">
     <div id="auth-box" style="display:flex;align-items:center;gap:8px;flex-shrink:0"></div>
   </div>
@@ -1042,6 +1043,16 @@ body.modal-open { overflow: hidden; }
 
   <div class="section-title" id="ins-hr-title" style="margin-top:20px;scroll-margin-top:70px">案場保險到期 / 續約提醒</div>
   <div class="card"><div id="ins-table"></div></div>
+</div>
+
+<!-- ===== OKR ===== -->
+<div id="page-okr" class="page">
+  <div class="section-title">工程部 OKR</div>
+  <div style="display:flex;align-items:center;gap:6px;margin-bottom:14px">
+    <button id="okr-tab-2027" class="tab-btn active" onclick="renderOKR('2027',this)">2027</button>
+    <button id="okr-tab-2026" class="tab-btn" onclick="renderOKR('2026',this)">2026</button>
+  </div>
+  <div id="okr-body"></div>
 </div>
 
 <!-- ===== 器具借用 / 制服領取 ===== -->
@@ -6108,6 +6119,94 @@ function showPage(id, btn) {
   if (id === 'dailylog') renderDailyLog();
   if (id === 'approval') showAppSection('dash');
   if (id === 'laban')    renderLabanPage();
+  if (id === 'okr')      renderOKR();
+}
+
+// ===================== OKR（工程部，靜態唯讀；來源：2027OKR_工程管理.xlsx）=====================
+const OKR_DATA = {
+  '2027': { scored:false, objectives:[
+    { no:100, title:'每季達成ESD 2億年營收目標，所需關鍵指標90%以上', krs:[
+      { no:101, item:'每周檢討各案場工程進度表，達成工期預報，非我司因素延遲率控制3%以內', desc:'非我司因素及時修正進度給客戶確認' },
+      { no:102, item:'部分案場工程／勞安人員，視案場狀況採聘僱制，降低人事成本15%以上' },
+      { no:103, item:'初驗缺失改善，14天內完成90%以上，一個月內100%' },
+      { no:104, item:'現場工程師工安訓練及取得勞安證照率100%', desc:'1.營造業丙種勞安業務主管執照　2.屋頂作業主管' },
+    ]},
+    { no:200, title:'以「AI 驅動營運及成長」，達成全年部門之「作業效率」提升30%', krs:[
+      { no:201, item:'Q2前完成工程部門 AI 基礎培訓', desc:'雙月會安排AI基礎培訓及使用問答' },
+      { no:202, item:'Q2前培育至少2名 AI 種子同仁，並提出實際工作改善案例' },
+      { no:203, item:'Q2前建置完成優化工程部戰情室看板，80%案場連結影像' },
+      { no:204, item:'Q2前將各案場客戶施工規範建置上傳，便利同仁查閱' },
+    ]},
+    { no:300, title:'提升客戶滿意度90%以上', krs:[
+      { no:301, item:'100%每日即時回覆提供工程施工內容給客戶' },
+      { no:302, item:'100%每周五提供工程進度給客戶' },
+      { no:303, item:'100%每月提供施工節點品質檢測報告給客戶' },
+      { no:304, item:'100%完工時提供施工過程動態紀念影片給客戶' },
+    ]},
+    { no:400, title:'每季重大工程品質客訴案<1件，工安事件=0', krs:[
+      { no:401, item:'每季落實三層檢查制度100%執行', desc:'第一層 工地工程師 每次節點完工 自檢／第二層 品保工程師 重要量測點 稽核／第三層 工程主管 每月 抽查', note:'戰情室顯示檢核結果' },
+      { no:402, item:'PV案場完工驗收移交維運，無人機紅外線航拍巡檢至少1次', desc:'檢查模組排列、陰影遮蔽、接頭過熱或接觸不良等潛在問題，避免工班退場才發現', note:'戰情室顯示移交紀錄' },
+      { no:403, item:'工地安裝太陽能監視器，達成100%實時監控化', desc:'客戶同意案場，實施人員／物料安全監控', note:'戰情室顯示影像' },
+      { no:404, item:'每季個人防護設備100%檢核，汰舊更換', desc:'安全帽、安全帶、安全鞋、反光背心、絕緣手套、防曬裝備', note:'戰情室顯示每季查核紀錄' },
+      { no:405, item:'每月30日各案場工安事件數統計，0工安事件提報獎勵', desc:'3個月0職災2000元，半年5000元，1年1萬，申請0職災獎勵金' },
+    ]},
+  ]},
+  '2026': { scored:true, objectives:[
+    { no:100, title:'滿足業務目標所需現場人力及流動率10%以下', krs:[
+      { no:101, item:'Q4案場過度時期，無新案人員安排至維運學習100%', desc:'目前先安排到其他案場協助，增加經驗', score:0.3 },
+      { no:102, item:'協助新進同仁100%熟悉內部流程及溝通協調', desc:'已先安排流程說明', score:0.3 },
+      { no:103, item:'新進工程師試用期滿後，取得現場所需專業證照率100%', desc:'1.營造業丙種勞安業務主管執照　2.屋頂作業主管', score:0.9, note:'都已取得，但部分過期須安排時間上課' },
+      { no:104, item:'Q4內外訓機電工程人才>2位', score:0 },
+    ]},
+    { no:200, title:'Q4完成施工管理AI化', krs:[
+      { no:201, item:'Q4工地影像實時監控化，確認施工進度及無安全違規行為', desc:'實施人員／物料安全監控', score:0, note:'已申請購買太陽能監視器' },
+      { no:202, item:'Q4建置完成工程部戰情室看板', desc:'自建利用AI工具傳達工進／人力／訓練／物料等訊息', score:0.7, note:'已建置完成，陸續調整中' },
+    ]},
+    { no:300, title:'提升工程品質客訴案<1件，職災件數為0', krs:[
+      { no:301, item:'落實三層檢查制度100%', desc:'第一層 工地工程師 每次節點完工 自檢／第二層 品保工程師 重要量測點 稽核／第三層 工程主管 不定期 抽查', score:0.6, note:'執行中' },
+      { no:302, item:'PV案場完工驗收移交維運，無人機紅外線航拍巡檢至少一次', desc:'檢查模組排列、陰影遮蔽、接頭過熱或接觸不良等潛在問題，避免工班退場才發現', score:0.3, note:'目前完工案場大多未送電' },
+      { no:303, item:'Q4強化個人防護設備100%', desc:'安全帽、安全帶、安全鞋、反光背心、絕緣手套、防曬裝備', score:0.9, note:'前面4項已完成，後面待加強' },
+      { no:304, item:'Q4繼續實施施工安全，0職業傷害獎勵', desc:'3個月0職災2000元，半年5000元，1年1萬，申請0職災獎勵金', score:0.5, note:'申請0職災獎勵金：AP5／AP6／精湛／亨睿／法蘭' },
+    ]},
+  ]},
+};
+let okrYear = '2027';
+function okrScoreColor(v){ return v>=0.7?'#16a34a':(v>=0.4?'#d97706':(v>0?'#dc2626':'#94a3b8')); }
+function renderOKR(year, btn){
+  if(year) okrYear=year; else year=okrYear;
+  const t27=document.getElementById('okr-tab-2027'), t26=document.getElementById('okr-tab-2026');
+  if(t27&&t26){ t27.classList.toggle('active', year==='2027'); t26.classList.toggle('active', year==='2026'); }
+  const data=OKR_DATA[year], body=document.getElementById('okr-body'); if(!data||!body) return;
+  const esc=s=>appEsc(s==null?'':String(s));
+  const scored=data.scored;
+  const scoreBadge=v=>`<span style="display:inline-block;min-width:40px;text-align:center;font-weight:700;font-size:12px;color:#fff;background:${okrScoreColor(v)};border-radius:20px;padding:3px 8px">${Math.round(v*100)}</span>`;
+  const avg=arr=>arr.length?(arr.reduce((a,b)=>a+b,0)/arr.length):null;
+  const allS=[]; data.objectives.forEach(o=>o.krs.forEach(k=>{ if(typeof k.score==='number') allS.push(k.score); }));
+  const yearAvg=avg(allS);
+  let html = (scored&&yearAvg!=null)
+    ? `<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:14px"><span style="font-size:13px;color:var(--muted)">${year} 年度整體達成</span>${scoreBadge(yearAvg)}<span style="font-size:12px;color:var(--muted)">（Key Result 平均，滿分 100）</span></div>`
+    : `<div class="card" style="margin-bottom:14px;font-size:13px;color:var(--muted)">${year} 年度目標（進行中，尚未評分）</div>`;
+  data.objectives.forEach(o=>{
+    const oAvg=avg(o.krs.filter(k=>typeof k.score==='number').map(k=>k.score));
+    html += `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:10px;background:#0f766e;color:#fff;padding:12px 16px">
+        <span style="font-weight:700;font-size:13px;background:rgba(255,255,255,.2);border-radius:6px;padding:2px 8px;white-space:nowrap">O${o.no}</span>
+        <span style="font-weight:700;font-size:15px;flex:1">${esc(o.title)}</span>
+        ${(scored&&oAvg!=null)?scoreBadge(oAvg):''}
+      </div>
+      <div style="overflow-x:auto"><table class="prog-table" style="font-size:13px">
+        <thead><tr><th style="width:52px;text-align:center">編號</th><th style="text-align:left">關鍵結果</th>${scored?'<th style="width:64px;text-align:center">達成</th>':''}<th style="text-align:left;width:24%">備註</th></tr></thead>
+        <tbody>${o.krs.map(k=>`
+          <tr>
+            <td style="color:var(--muted);text-align:center">${k.no}</td>
+            <td><div style="font-weight:600">${esc(k.item)}</div>${k.desc?`<div style="font-size:12px;color:var(--muted);margin-top:3px;white-space:pre-line">${esc(k.desc)}</div>`:''}</td>
+            ${scored?`<td style="text-align:center">${typeof k.score==='number'?scoreBadge(k.score):'—'}</td>`:''}
+            <td style="font-size:12px;color:var(--muted)">${k.note?esc(k.note):''}</td>
+          </tr>`).join('')}</tbody>
+      </table></div>
+    </div>`;
+  });
+  body.innerHTML=html;
 }
 
 // ===================== 工班進場勞安文件 =====================
