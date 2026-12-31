@@ -35,7 +35,7 @@ nav {
   background: #059669;
   border-bottom: 1px solid rgba(0,0,0,.10);
   display: flex; align-items: center; flex-wrap: nowrap;
-  padding: 0 24px; height: 56px; gap: 2px;
+  padding: 0 24px 0 12px; height: 56px; gap: 2px;
   position: sticky; top: 0; z-index: 100;
   box-shadow: 0 1px 4px rgba(0,0,0,.12);
   overflow-x: auto; overflow-y: hidden;
@@ -52,9 +52,9 @@ nav > * { flex-shrink: 0; }
 .logo {
   display: flex; align-items: center; gap: 8px;
   font-size: 17px; font-weight: 700; color: #fff;
-  margin-right: 16px; white-space: nowrap;
+  margin-right: 10px; white-space: nowrap;
   background: none; border: none; cursor: pointer;
-  padding: 6px 10px; border-radius: 8px; font-family: var(--font);
+  padding: 6px 6px; border-radius: 8px; font-family: var(--font);
   transition: background .15s;
 }
 .logo:hover { background: rgba(255,255,255,.16); }
@@ -1645,12 +1645,12 @@ function applyAuthUI() {
       box.innerHTML = '';
     } else if (currentUser && currentUser.email) {
       const pic = currentUser.picture
-        ? `<img src="${currentUser.picture}" referrerpolicy="no-referrer" style="width:26px;height:26px;border-radius:50%;flex-shrink:0" alt="">`
-        : `<span style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.3);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#fff">${(currentUser.name || '?').slice(0, 1)}</span>`;
+        ? `<img src="${currentUser.picture}" referrerpolicy="no-referrer" style="width:24px;height:24px;border-radius:50%;flex-shrink:0" alt="">`
+        : `<span style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.3);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:#fff">${(currentUser.name || '?').slice(0, 1)}</span>`;
       const tag = currentUser.isAdmin ? '管理員' : (currentUser.active ? '' : '唯讀');
       const adminBtn = isAdmin() ? `<button id="btn-audit" onclick="openAuditModal()" title="操作紀錄" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);border-radius:8px;color:#fff;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap">📜 紀錄</button>` : '';
       box.innerHTML = `${adminBtn}
-        <div style="display:flex;align-items:center;gap:6px;color:#fff;font-size:12px;white-space:nowrap">${pic}<span>${currentUser.name}${tag ? `<span style="opacity:.8">（${tag}）</span>` : ''}</span></div>
+        <div style="display:flex;align-items:center;gap:6px;color:#fff;font-size:12px;white-space:nowrap;background:rgba(255,255,255,.15);padding:4px 10px;border-radius:20px">${pic}<span>${currentUser.name}<span style="opacity:.85">${tag ? `（${tag}）` : ''}</span></span></div>
         <button onclick="logout()" style="background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:8px;color:#fff;padding:5px 10px;font-size:12px;cursor:pointer;white-space:nowrap">登出</button>`;
       if (isAdmin()) refreshAuditNewBadge();
     } else {
