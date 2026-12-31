@@ -1022,7 +1022,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 行程表格子編輯小視窗 ===== -->
-<div class="modal-overlay" id="disp-edit-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="disp-edit-overlay">
   <div class="kpi-list-box" style="max-width:340px" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title" id="disp-edit-title">登記</div>
@@ -1058,7 +1058,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 制服領取 新增/編輯 Modal ===== -->
-<div class="modal-overlay" id="uniform-form-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="uniform-form-overlay">
   <div class="kpi-list-box" style="width:420px;max-width:95vw" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title" id="uniform-form-title">＋ 新增領取</div>
@@ -1084,7 +1084,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 器具借出 Modal ===== -->
-<div class="modal-overlay" id="equip-borrow-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="equip-borrow-overlay">
   <div class="kpi-list-box" style="max-width:420px" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title" id="equip-borrow-title">借出登記</div>
@@ -1113,7 +1113,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 新增器具 Modal ===== -->
-<div class="modal-overlay" id="equip-add-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="equip-add-overlay">
   <div class="kpi-list-box" style="max-width:420px" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title">＋ 新增器具</div>
@@ -1130,7 +1130,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 常用地點管理 Modal ===== -->
-<div class="modal-overlay" id="places-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="places-overlay">
   <div class="kpi-list-box" style="max-width:460px" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title">📌 常用地點</div>
@@ -1197,7 +1197,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 編輯證照到期日 ===== -->
-<div id="cert-edit-overlay" class="modal-overlay" onclick="if(event.target===this)closeCertEdit()">
+<div id="cert-edit-overlay" class="modal-overlay">
   <div class="modal-box" style="width:360px;max-width:92vw" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title">編輯到期日</div>
@@ -1217,7 +1217,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 編輯保險到期日 ===== -->
-<div id="ins-edit-overlay" class="modal-overlay" onclick="if(event.target===this)closeInsEdit()">
+<div id="ins-edit-overlay" class="modal-overlay">
   <div class="modal-box" style="width:360px;max-width:92vw" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title">編輯保險到期日</div>
@@ -1237,7 +1237,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== SUPERVISOR FORM MODAL（新增工地主任） ===== -->
-<div class="modal-overlay" id="supervisor-form-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="supervisor-form-overlay">
   <div class="kpi-list-box" style="max-width:360px" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title" id="supervisor-form-title">＋ 新增工地主任</div>
@@ -1267,7 +1267,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== SITE FORM MODAL（新增/編輯案場） ===== -->
-<div class="modal-overlay" id="site-form-overlay" onclick="if(event.target===this)closeSiteForm()">
+<div class="modal-overlay" id="site-form-overlay">
   <div class="kpi-list-box" style="width:1040px;max-width:95vw;overflow-x:hidden" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title" id="site-form-title">＋ 新增案場</div>
@@ -1314,7 +1314,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== WBS 匯入工項 Modal ===== -->
-<div class="modal-overlay" id="wbs-import-overlay" style="z-index:700" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="wbs-import-overlay" style="z-index:700">
   <div class="kpi-list-box" style="max-width:420px" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title">匯入工項</div>
@@ -1361,7 +1361,7 @@ body.modal-open { overflow: hidden; }
 </div>
 
 <!-- ===== 申請簽核：簽核 / 表單 / 檢視 共用彈窗 ===== -->
-<div class="modal-overlay" id="app-sign-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="app-sign-overlay">
   <div class="kpi-list-box" style="max-width:680px" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title" id="app-sign-title">簽核</div>
@@ -1404,7 +1404,7 @@ body.modal-open { overflow: hidden; }
   </div>
 </div>
 <!-- ===== 單一使用者權限編輯 Modal ===== -->
-<div class="modal-overlay" id="user-edit-overlay" onclick="if(event.target===this)this.classList.remove('open')">
+<div class="modal-overlay" id="user-edit-overlay">
   <div class="kpi-list-box" style="width:560px;max-width:95vw" onclick="event.stopPropagation()">
     <div class="modal-header">
       <div class="modal-title" id="user-edit-title">編輯權限</div>
