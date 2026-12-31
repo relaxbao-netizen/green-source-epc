@@ -11642,12 +11642,22 @@ function appGenSerial(){
   appRequests.forEach(r=>{ const m=String(r.serial_no||'').match(/^(\d{2})(\d{3,})$/); if(m && m[1]===yy){ const n=parseInt(m[2],10); if(n>max) max=n; } });
   return yy+String(max+1).padStart(3,'0');
 }
-function appFormHTML(){
-  const activeOpts=sites.filter(s=>s.status!=='done').map(s=>`<option>${appEsc(s.name)}</option>`).join('');
-  const doneOpts=sites.filter(s=>s.status==='done').map(s=>`<option>${appEsc(s.name)}</option>`).join('');
+// 申請表單「工程名稱」選項（分組：進行中→已完工→維運案場），新增與編輯共用，避免短名/全名重複造成清單過長
+// 顯示用短名（如「景碩」），但 value 存官方全名（如「景碩K6A…工程」），確保申請單 Excel／比對沿用正式名稱
+// selectedName：要預設選取的名稱（存的是全名）；若它不在案場清單內（舊單或特殊名稱）會額外保留一個選項，確保原值不遺失
+function appSiteOptionsHTML(selectedName){
+  const attr=s=>appEsc(s).replace(/"/g,'&quot;');   // appEsc 不跳脫雙引號，屬性值另外處理
+  const opt=(full,short)=>`<option value="${attr(full)}" ${full===selectedName?'selected':''}>${appEsc(short)}</option>`;
+  const activeOpts=sites.filter(s=>s.status!=='done').map(s=>opt(s.name, s.label||s.name)).join('');
+  const doneOpts=sites.filter(s=>s.status==='done').map(s=>opt(s.name, s.label||s.name)).join('');
   const maintNames=maintSiteNames();
-  const maintOpts=maintNames.length ? `<optgroup label="維運案場">${maintNames.map(n=>`<option>${appEsc(n)}</option>`).join('')}</optgroup>` : '';
-  const siteOpts=activeOpts + (doneOpts ? `<optgroup label="已完工">${doneOpts}</optgroup>` : '') + maintOpts;
+  const maintOpts=maintNames.length ? `<optgroup label="維運案場">${maintNames.map(n=>opt(n,n)).join('')}</optgroup>` : '';
+  const known=new Set([...sites.map(s=>s.name), ...maintNames]);
+  const extraOpt=(selectedName && !known.has(selectedName)) ? opt(selectedName, siteShortName(selectedName)) : '';
+  return extraOpt + activeOpts + (doneOpts ? `<optgroup label="已完工">${doneOpts}</optgroup>` : '') + maintOpts;
+}
+function appFormHTML(){
+  const siteOpts=appSiteOptionsHTML('');
   const deptList=[...new Set([...approvers.map(a=>a.dept).filter(Boolean), '工程管理部'])].sort();
   const _myName=(typeof loginPersonName==='function')?loginPersonName():'';
   const _myDept=(typeof loginDept==='function')?loginDept():'';
@@ -12137,7 +12147,7 @@ function appEditReq(id){
   editBills=(Array.isArray(r.client_bills)&&r.client_bills.length)
     ? r.client_bills.map(b=>({vendor:b.vendor||'',amount:Number(b.amount)||0,invoice_date:b.invoice_date||'',payment_date:b.payment_date||''}))
     : (Number(r.client_amount)>0?[{vendor:'',amount:Number(r.client_amount),invoice_date:r.invoice_date||'',payment_date:r.payment_date||''}]:[]);
-  const siteOpts=[...new Set([...appRequests.map(x=>x.site_name), ...sites.map(s=>s.label||s.name), r.site_name].filter(Boolean))].sort();
+  const siteOptsHTML=appSiteOptionsHTML(r.site_name);   // 比照新增表單：官方全名＋分組，原值不在清單內才額外保留
   const nameDir=[...new Set([...approvers.filter(a=>!a.left_date).map(a=>a.name), ...activeSupervisors().map(s=>s.name), r.applicant].filter(Boolean))].sort();
   const deptList=[...new Set([...APP_DEPTS, ...approvers.map(a=>a.dept).filter(Boolean), r.apply_dept].filter(Boolean))].sort();
   const bill=appIsBillable(r);
@@ -12147,7 +12157,7 @@ function appEditReq(id){
    ${appEditDateOnly?`<div style="font-size:12px;color:var(--muted);background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:10px">您僅可填寫／修改「開票時間、收款時間」，其他欄位已鎖定。</div>`:''}
    <div class="form-grid">
     <div class="form-field"><label>日期</label><input type="date" id="e-date" value="${(r.apply_date||'').slice(0,10)}"></div>
-    <div class="form-field"><label>工程名稱</label><select id="e-site">${siteOpts.map(s=>`<option ${s===r.site_name?'selected':''}>${appEsc(s)}</option>`).join('')}</select></div>
+    <div class="form-field"><label>工程名稱</label><select id="e-site">${siteOptsHTML}</select></div>
     <div class="form-field"><label>追加款總額</label><input type="number" id="e-total" value="${appEffTotal(r)==null?'':Number(appEffTotal(r))}" placeholder="金額未定可留空（顯示待定）；填 0＝NT$ 0"></div>
     <div class="form-field"><label>申請單位</label><select id="e-dept">${deptList.map(d=>`<option ${d===r.apply_dept?'selected':''}>${appEsc(d)}</option>`).join('')}</select></div>
     <div class="form-field"><label>申請人</label><select id="e-applicant">${nameDir.map(n=>`<option ${n===r.applicant?'selected':''}>${appEsc(n)}</option>`).join('')}</select></div>
